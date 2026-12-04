@@ -7,7 +7,7 @@ export const app = express();
 // Don't tell clients which framework we use (X-Powered-By header)
 app.disable("x-powered-by");
 
-app.get("/api/health", (req, res) => {
+app.get("/api/health", (_req, res) => {
   res.status(200).json({status: "ok"});
 })
 
@@ -28,7 +28,7 @@ async function startServer() {
       console.log(`Server running on http://localhost:${PORT}`)
     });
   } catch (error) {
-    console.error("Could not connect to MongoDB:", error.message);
+    console.error("Could not connect to MongoDB:", error instanceof Error ? error.message : error);
     process.exit(1);
   }
 }
