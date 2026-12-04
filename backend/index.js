@@ -4,6 +4,9 @@ import mongoose from "mongoose";
 
 export const app = express();
 
+// Don't tell clients which framework we use (X-Powered-By header)
+app.disable("x-powered-by");
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({status: "ok"});
 })
@@ -30,4 +33,4 @@ async function startServer() {
   }
 }
 
-startServer();
+await startServer();
