@@ -1,5 +1,8 @@
 # PixelVault
 
+[![CI](https://github.com/RukiDV/Capstone_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/RukiDV/Capstone_Project/actions/workflows/ci.yml)
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=rukidv_capstone-project&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=rukidv_capstone-project)
+
 A retro arcade web app where you can simply play a game whenever you want, or take on the daily challenge and climb the leaderboard.
 The first game is **Pixel Viper**, a Snake-style game.
 
@@ -85,6 +88,25 @@ npm run dev
 ```
 
 Open the address shown in the terminal (usually [http://localhost:5173](http://localhost:5173)).
+
+## CI pipeline
+
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every pull request and on every push to `master`.
+It has three jobs that run in parallel:
+
+| Job                      | What it does                                                         |
+| ------------------------ | -------------------------------------------------------------------- |
+| Backend install          | Installs the backend dependencies with `npm ci`                      |
+| Frontend lint and build  | Installs the frontend dependencies, runs ESLint and builds the app   |
+| SonarQube Cloud scan     | Analyses `backend/` and `frontend/src` for bugs, security issues and code smells |
+
+Tests will be added to the pipeline as soon as the first endpoints have them.
+
+The `master` branch is protected by a ruleset: changes are only merged through a pull request,
+and all three checks must be green before the merge button is enabled.
+
+The scan needs the repository secret `SONAR_TOKEN` (Settings → Secrets and variables → Actions).
+Its settings live in `sonar-project.properties`.
 
 ## Project management
 
