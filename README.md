@@ -35,7 +35,56 @@ Later phases (rivalry, more games, coins and skins, friends) are tracked as GitH
 
 ## Getting started
 
-Setup instructions will be added once the project skeleton exists (issue #4).
+### Requirements
+
+- [Node.js](https://nodejs.org/) (developed with v24) and npm
+- A [MongoDB Atlas](https://www.mongodb.com/atlas) cluster with a database user for this project
+
+### 1. Clone the repository and install the dependencies
+
+```bash
+git clone https://github.com/RukiDV/Capstone_Project.git
+cd Capstone_Project
+
+cd backend && npm install
+cd ../frontend && npm install
+```
+
+### 2. Set up the environment variables
+
+Copy the example file and fill in your own values:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+| Variable      | Description                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `PORT`        | Port of the backend server (default `3001`)                                                      |
+| `MONGODB_URI` | MongoDB Atlas connection string, including the database name `pixelvault` after the host name |
+
+The `.env` file contains secrets and is never committed to git.
+
+### 3. Start the backend
+
+```bash
+cd backend
+node index.js
+```
+
+The console shows `Connected to MongoDB` and `Server running on http://localhost:3001`.
+Check that the API works: [http://localhost:3001/api/health](http://localhost:3001/api/health) returns `{"status":"ok"}`.
+
+### 4. Start the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open the address shown in the terminal (usually [http://localhost:5173](http://localhost:5173)).
 
 ## Project management
 
