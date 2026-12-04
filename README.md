@@ -17,6 +17,7 @@ Open the app, pick a game and play. Two ways to play:
 
 ## Tech stack
 
+- **Language:** TypeScript (strict mode) in frontend and backend
 - **Frontend:** React, game drawn on an HTML `<canvas>`
 - **Backend:** Express (REST API)
 - **Database:** MongoDB (Atlas)
@@ -72,8 +73,10 @@ The `.env` file contains secrets and is never committed to git.
 
 ```bash
 cd backend
-node index.js
+npm run dev
 ```
+
+`npm run dev` runs the TypeScript code directly and restarts on changes. For production, run `npm run build` and then `npm start`.
 
 The console shows `Connected to MongoDB` and `Server running on http://localhost:3001`.
 Check that the API works: [http://localhost:3001/api/health](http://localhost:3001/api/health) returns `{"status":"ok"}`.
@@ -96,8 +99,8 @@ It has three jobs that run in parallel:
 
 | Job                      | What it does                                                         |
 | ------------------------ | -------------------------------------------------------------------- |
-| Backend install          | Installs the backend dependencies with `npm ci`                      |
-| Frontend lint and build  | Installs the frontend dependencies, runs ESLint and builds the app   |
+| Backend install | Installs the backend dependencies with `npm ci`, checks the types and compiles the TypeScript |
+| Frontend lint and build  | Installs the frontend dependencies, runs ESLint, checks the types and builds the app |
 | SonarQube Cloud scan     | Analyses `backend/` and `frontend/src` for bugs, security issues and code smells |
 
 Tests will be added to the pipeline as soon as the first endpoints have them.
