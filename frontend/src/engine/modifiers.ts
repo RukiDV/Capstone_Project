@@ -32,7 +32,7 @@ const modifierEffects: Record<string, ModifierEffect> = {
 // Turns a list of modifier names into the final settings for a game.
 // Modifiers are applied in the order of the list, so they can be combined.
 export function resolveModifiers(names: string[]): GameSettings {
-  let result = defaultSettings;
+  let result = { ...defaultSettings };
   for (const name of names) {
     // Unknown names are skipped
     if (!Object.hasOwn(modifierEffects, name)) {
