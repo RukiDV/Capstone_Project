@@ -24,6 +24,13 @@ Open the app, pick a game and play. Two ways to play:
 - **Login:** GitHub OAuth
 - **Tests:** Supertest
 
+## Design
+
+- **Figma design:** [PixelVault Design](https://www.figma.com/design/pe6sGD6GAvFa6lbI6NLEeh/PixelVault-Design?node-id=2-2) with the color palette, pixel fonts and the screens (lobby, game, result, leaderboards including loading, empty and error states).
+- **Wireframes:** quick layout sketches made with Excalidraw, in [`docs/wireframes/`](docs/wireframes/).
+
+The look is a retro arcade style: dark background, neon green, magenta and gold, pixel fonts (Press Start 2P and VT323) and a CRT scanline effect. All colors and fonts are original or free to use.
+
 ## Planned features (Phase 1 – MVP)
 
 - Pixel Viper game with sound and score effects
