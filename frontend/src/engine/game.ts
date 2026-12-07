@@ -1,3 +1,5 @@
+import type { Modifier } from "./modifiers";
+
 /**
  * Game wrapper interface
  * ----------------------
@@ -6,9 +8,6 @@
  * so it can start and stop any game without knowing which game it is.
  */
 
-// A modifier is an extra rule that changes how a run plays,
-// e.g. a daily twist or a curse from a friend.
-export type Modifier = "turbo" | "mirror";
 
 export interface GameOptions {
   canvas: HTMLCanvasElement;                // the <canvas> the game draws on

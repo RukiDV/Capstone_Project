@@ -18,7 +18,7 @@ export const defaultSettings: GameSettings = {
 type ModifierEffect = (settings: GameSettings) => GameSettings;
 
 // All modifiers we know. The key is the name that start() receives.
-const modifierEffects: Record<string, ModifierEffect> = {
+const modifierEffects =  {
   // Turbo: the snake moves twice as fast
   turbo: (settings) => {
     return {...settings, speedMultiplier: 2};
@@ -27,7 +27,17 @@ const modifierEffects: Record<string, ModifierEffect> = {
   mirror: (settings) => {
     return {...settings, mirrorControls: true};
   },
-};
+} satisfies Record<string, ModifierEffect>;
+
+// A modifier is an extra rule that changes how a run plays,
+// This type is built from the keys above ("turbo" | "mirror"),
+// so the list of names exists in only one place
+export type Modifier = keyof typeof modifierEffects;
+
+// Checks whether a name from outside is a known modifier
+function isModifier(name: string): name is Modifier {
+  return Object.hasOwn(modifierEffects, name);
+}
 
 // Turns a list of modifier names into the final settings for a game.
 // Modifiers are applied in the order of the list, so they can be combined.
@@ -35,7 +45,7 @@ export function resolveModifiers(names: string[]): GameSettings {
   let result = { ...defaultSettings };
   for (const name of names) {
     // Unknown names are skipped
-    if (!Object.hasOwn(modifierEffects, name)) {
+    if (!isModifier(name)) {
       continue;
     }
     result = modifierEffects[name](result);
