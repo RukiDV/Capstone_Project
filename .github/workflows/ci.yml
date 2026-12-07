@@ -40,7 +40,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      
+      - run: npm test
+
   sonarqube:
     name: SonarQube Cloud scan
     runs-on: ubuntu-latest
