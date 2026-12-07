@@ -37,6 +37,33 @@ Open the app, pick a game and play. Two ways to play:
 
 Later phases (rivalry, more games, coins and skins, friends) are tracked as GitHub issues and milestones.
 
+## Modifiers
+
+A modifier is a small rule twist for one run, for example "everything is faster today".
+A game receives a list of modifiers when it starts. The daily twist, friend curses and Glitch mode will all use this one system.
+
+The modifiers are turned into plain settings (`resolveModifiers` in `frontend/src/engine/modifiers.ts`).
+A game only reads the settings and never needs to know which modifier changed them.
+
+| Modifier | Effect                                  | Setting changed         |
+| -------- | --------------------------------------- | ----------------------- |
+| `turbo`  | The snake moves twice as fast           | `speedMultiplier` = 2   |
+| `mirror` | Left and right are swapped              | `mirrorControls` = true |
+
+How the list is applied:
+
+- Modifiers can be combined, for example `["turbo", "mirror"]`. They are applied in the order of the list.
+- Unknown modifier names are ignored, so a wrong name never crashes a game.
+- More modifiers (Blackout, Time Attack, Three Lives, Moving Obstacles, Glitch Switch) are planned for later phases.
+
+### Adding a new modifier
+
+1. If the modifier needs a new setting, add it to `GameSettings` and to `defaultSettings`.
+2. Add an entry to `modifierEffects`. It takes the current settings and returns a changed copy.
+3. Add a test in `modifiers.test.ts`.
+
+The `Modifier` type is built from the entries of `modifierEffects`, so the list of names exists in only one place.
+
 ## Getting started
 
 ### Requirements
