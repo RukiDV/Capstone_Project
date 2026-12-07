@@ -100,7 +100,7 @@ It has three jobs that run in parallel:
 | Job                      | What it does                                                         |
 | ------------------------ | -------------------------------------------------------------------- |
 | Backend install | Installs the backend dependencies with `npm ci`, checks the types and compiles the TypeScript |
-| Frontend lint and build  | Installs the frontend dependencies, runs ESLint, checks the types and builds the app |
+| Frontend lint and build  | Installs the frontend dependencies, runs ESLint, checks the types, builds the app and runs the unit tests |
 | SonarQube Cloud scan     | Analyses `backend/` and `frontend/src` for bugs, security issues and code smells |
 
 Tests will be added to the pipeline as soon as the first endpoints have them.
