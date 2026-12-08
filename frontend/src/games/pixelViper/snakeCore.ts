@@ -1,4 +1,6 @@
-// Pixel Viper game core:
+// Pixel Viper game core: the rules of the game.
+// No browser code here (no window, document or canvas), so it can be tested
+// and reused later in a mobile app.
 
 // The four directions the snake can move in
 export type Direction = "up" | "down" | "right" | "left";
@@ -11,8 +13,39 @@ export interface SnakeState {
   snake: Cell[],            // all cells of the snake, snake[0] is the head
   direction: Direction,     // the direction of the last move
   nextDirection: Direction, // the direction the player wants for the next move
-  food: Cell,               // where the food is
+  food: Cell | null,        // where the food is, null if the board is full
   score: number,
   gameOver: boolean,
   msSinceMove: number,      // time collected since the snake last moved
+}
+
+export const GRID_SIZE = 20; // the board is 20 x 20 cells
+export const STEP_MS = 150; // time between two moves at normal speed
+
+// The opposite of each direction. Used to block 180 degree turns
+const OPPOSITE: Record<Direction, Direction> = {
+  up: "down",
+  down: "up",
+  right: "left",
+  left: "right",
+};
+
+// Picks a random free cell for the food.
+// We collect all free cells first and then pick one of them. Trying random cells
+// until one is free could loop forever on a full board and freeze the game.
+// Returns null if the snake covers the whole board (the player has won).
+function placeFood(snake: Cell[], random: () => number): Cell | null {
+  const freeCells: Cell[] = [];
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const onSnake = snake.some((part) => part.x === x && part.y === y);
+      if (!onSnake) {
+        freeCells.push({ x, y });
+      }
+    }
+  }
+  if (freeCells.length === 0) {
+    return null;
+  }
+  return freeCells[Math.floor(random() * freeCells.length)];
 }
