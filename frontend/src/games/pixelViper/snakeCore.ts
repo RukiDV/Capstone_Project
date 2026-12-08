@@ -107,8 +107,22 @@ export function update(state: SnakeState, deltaMs: number, stepMs: number, rando
   const step = STEP[state.nextDirection];
   const newHead = {x: head.x + step.x, y: head.y + step.y};
   const ate = state.food !== null && newHead.x === state.food.x && newHead.y === state.food.y;
+  
   // The snake moves by adding the new head and dropping the last cell (the tail).
   const newSnake = ate ? [newHead, ...state.snake] : [newHead, ...state.snake.slice(0, -1)];
+  
+  // Wall: the board has cells 0 to GRID_SIZE - 1, so GRID_SIZE is already outside
+  const hitWall = newHead.x < 0 || newHead.x >= GRID_SIZE || newHead.y < 0 || newHead.y >= GRID_SIZE;
+  
+  // The tail moves away during a move, so the head may enter its cell.
+  // After eating, the tail stays, so then it counts as a blocking cell.
+  const body = ate ? state.snake : state.snake.slice(0, -1);
+  const hitSelf = body.some((part) => part.x === newHead.x && part.y === newHead.y);
+
+  // Game over: the snake stays on its last valid cells and does not move into the wall
+  if (hitWall || hitSelf) {
+    return {...state, gameOver: true};
+  }
 
   return {
     ...state,
@@ -116,8 +130,8 @@ export function update(state: SnakeState, deltaMs: number, stepMs: number, rando
     // The wish from turn() becomes the real direction now
     direction: state.nextDirection,
     // Eating gives points and new food, placed on a free cell of the new snake
-    score: ate ? state.score + FOOD_POINTS : state.score,
     food: ate ? placeFood(newSnake, random) : state.food,
+    score: ate ? state.score + FOOD_POINTS : state.score,
     // Keep the leftover time for the next step instead of resetting to 0
     msSinceMove: msSinceMove - stepMs,
   };
