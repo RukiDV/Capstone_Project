@@ -49,3 +49,19 @@ function placeFood(snake: Cell[], random: () => number): Cell | null {
   }
   return freeCells[Math.floor(random() * freeCells.length)];
 }
+
+// Creates the starting state: a snake of three cells in the middle row.
+// It starts moving right on its own, the player only steers it.
+export function createSnakeGame(random: () => number): SnakeState {
+  const middle = Math.floor(GRID_SIZE / 2);
+  const snake = [{x: middle, y: middle}, {x: middle -1, y: middle}, {x: middle - 2, y: middle}];
+  return {
+    snake,
+    direction: "right",
+    nextDirection: "right",
+    food: placeFood(snake, random),
+    score: 0,
+    gameOver: false,
+    msSinceMove: 0,
+  };
+}
