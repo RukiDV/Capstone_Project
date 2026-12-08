@@ -65,3 +65,17 @@ export function createSnakeGame(random: () => number): SnakeState {
     msSinceMove: 0,
   };
 }
+
+// Handles a key press: the player wants to turn the snake.
+// This only stores the wish in nextDirection, the snake turns at its next step.
+// Returns a new state and leaves the old one unchanged.
+export function turn(state: SnakeState, action: Direction): SnakeState {
+  // After game over, key presses do nothing
+  if (state.gameOver) {
+    return state;
+  }
+  if (action === OPPOSITE[state.direction]) {
+    return state;
+  }
+  return {...state, nextDirection: action};
+}
