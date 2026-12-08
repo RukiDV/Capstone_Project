@@ -30,6 +30,14 @@ const OPPOSITE: Record<Direction, Direction> = {
   left: "right",
 };
 
+// How one step in each direction changes the position (y grows downwards, so up is -1)
+const STEP: Record<Direction, Cell> = {
+  up: { x: 0 , y: -1 },
+  down: { x: 0, y: 1 },
+  right: { x: 1, y: 0 },
+  left: { x: -1, y: 0 },
+};
+
 // Picks a random free cell for the food.
 // We collect all free cells first and then pick one of them. Trying random cells
 // until one is free could loop forever on a full board and freeze the game.
@@ -78,4 +86,33 @@ export function turn(state: SnakeState, action: Direction): SnakeState {
     return state;
   }
   return {...state, nextDirection: action};
+}
+
+// Advances the game by deltaMs (the time since the last call).
+// The snake only moves when enough time has passed (stepMs), a smaller stepMs
+// means a faster game. Returns a new state and leaves the old one unchanged.
+export function update(state: SnakeState, deltaMs: number, stepMs: number): SnakeState {
+  if (state.gameOver) {
+    return state;
+  }
+  // Collect the time. Not enough time has passed yet, so the snake stays where it is.
+  const msSinceMove = state.msSinceMove + deltaMs;
+  if (msSinceMove < stepMs) {
+    return {...state, msSinceMove};
+  }
+  // Time for a move: the new head is one step away from the old head
+  const head = state.snake[0];
+  const step = STEP[state.nextDirection];
+  const newHead = {x: head.x + step.x, y: head.y + step.y};
+  // The snake moves by adding the new head and dropping the last cell (the tail)
+  const newSnake = [newHead, ...state.snake.slice(0, -1)];
+
+  return {
+    ...state,
+    snake: newSnake,
+    // The wish from turn() becomes the real direction now
+    direction: state.nextDirection,
+    // Keep the leftover time for the next step instead of resetting to 0
+    msSinceMove: msSinceMove - stepMs,
+  };
 }
