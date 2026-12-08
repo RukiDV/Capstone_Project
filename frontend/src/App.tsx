@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { DemoGame } from "./engine/demoGame";
+import { PixelViper } from "./games/pixelViper/pixelViper";
 
 type Status = "idle" | "running" | "over";
 
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [game] = useState(() => new DemoGame());
+  const [game] = useState(() => new PixelViper());
   const [score, setScore] = useState(0);
   const [status, setStatus] = useState<Status>("idle");
 
@@ -39,7 +40,7 @@ function App() {
   return (
     <main>
       <h1>Game wrapper test</h1>
-      <canvas ref={canvasRef} width={400} height={240} />
+      <canvas ref={canvasRef} width={520} height={520} />
       <p>Score: {score}</p>
       <p>
         {status === "idle" && "Press start"}
