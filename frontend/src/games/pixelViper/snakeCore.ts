@@ -43,7 +43,7 @@ const STEP: Record<Direction, Cell> = {
 // We collect all free cells first and then pick one of them. Trying random cells
 // until one is free could loop forever on a full board and freeze the game.
 // Returns null if the snake covers the whole board (the player has won).
-function placeFood(snake: Cell[], random: () => number): Cell | null {
+export function placeFood(snake: Cell[], random: () => number): Cell | null {
   const freeCells: Cell[] = [];
   for (let y = 0; y < GRID_SIZE; y++) {
     for (let x = 0; x < GRID_SIZE; x++) {
