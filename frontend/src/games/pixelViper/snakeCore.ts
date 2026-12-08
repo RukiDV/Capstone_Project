@@ -19,8 +19,9 @@ export interface SnakeState {
   msSinceMove: number,      // time collected since the snake last moved
 }
 
-export const GRID_SIZE = 20; // the board is 20 x 20 cells
-export const STEP_MS = 150; // time between two moves at normal speed
+export const GRID_SIZE = 20;   // the board is 20 x 20 cells
+export const STEP_MS = 150;    // time between two moves at normal speed
+export const FOOD_POINTS = 10; // score for one food
 
 // The opposite of each direction. Used to block 180 degree turns
 const OPPOSITE: Record<Direction, Direction> = {
@@ -91,7 +92,8 @@ export function turn(state: SnakeState, action: Direction): SnakeState {
 // Advances the game by deltaMs (the time since the last call).
 // The snake only moves when enough time has passed (stepMs), a smaller stepMs
 // means a faster game. Returns a new state and leaves the old one unchanged.
-export function update(state: SnakeState, deltaMs: number, stepMs: number): SnakeState {
+// `random` is only needed to place new food.
+export function update(state: SnakeState, deltaMs: number, stepMs: number, random: () => number): SnakeState {
   if (state.gameOver) {
     return state;
   }
@@ -104,14 +106,18 @@ export function update(state: SnakeState, deltaMs: number, stepMs: number): Snak
   const head = state.snake[0];
   const step = STEP[state.nextDirection];
   const newHead = {x: head.x + step.x, y: head.y + step.y};
-  // The snake moves by adding the new head and dropping the last cell (the tail)
-  const newSnake = [newHead, ...state.snake.slice(0, -1)];
+  const ate = state.food !== null && newHead.x === state.food.x && newHead.y === state.food.y;
+  // The snake moves by adding the new head and dropping the last cell (the tail).
+  const newSnake = ate ? [newHead, ...state.snake] : [newHead, ...state.snake.slice(0, -1)];
 
   return {
     ...state,
     snake: newSnake,
     // The wish from turn() becomes the real direction now
     direction: state.nextDirection,
+    // Eating gives points and new food, placed on a free cell of the new snake
+    score: ate ? state.score + FOOD_POINTS : state.score,
+    food: ate ? placeFood(newSnake, random) : state.food,
     // Keep the leftover time for the next step instead of resetting to 0
     msSinceMove: msSinceMove - stepMs,
   };
