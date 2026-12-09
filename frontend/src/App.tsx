@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { DemoGame } from "./engine/demoGame";
 import { PixelViper } from "./games/pixelViper/pixelViper";
 
 type Status = "idle" | "running" | "over";

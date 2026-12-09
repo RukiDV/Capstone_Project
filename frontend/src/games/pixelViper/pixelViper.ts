@@ -1,14 +1,43 @@
 import type { Game, GameOptions } from "../../engine/game"
 import { resolveModifiers } from "../../engine/modifiers";
 import { createRandom } from "../../engine/random";
-import type { SnakeState } from "./snakeCore";
-import { STEP_MS, createSnakeGame, update } from "./snakeCore";
+import type { Direction, SnakeState } from "./snakeCore";
+import { STEP_MS, createSnakeGame, update, turn } from "./snakeCore";
 import { renderSnake } from "./snakeRenderer";
+
+// Which keys steer the snake (arrow keys and WASD)
+const KEY_TO_DIRECTION: Record<string, Direction> = {
+  ArrowUp: "up",
+  w: "up",
+  ArrowDown: "down",
+  s: "down",
+  ArrowRight: "right",
+  d: "right",
+  ArrowLeft: "left",
+  a: "left",
+};
 
 export class PixelViper implements Game {
   private state: SnakeState | null = null;  // the current game state, null when no game runs
   private frameId: number | null = null;    // id of the next frame, needed to cancel the loop
   private lastTime = 0;                     // time of the last frame in ms
+  private mirror = false;                   // true when left and right are swapped (modifier "mirror")
+
+  private handleKey = (event: KeyboardEvent): void => {
+    if (this.state === null) {
+      return;
+    }
+    let direction = KEY_TO_DIRECTION[event.key];
+    if (direction === undefined) {
+      return;
+    }
+    event.preventDefault();
+    if (this.mirror) {
+      if (direction === "left") direction = "right";
+      else if (direction === "right") direction = "left";
+    }
+    this.state = turn(this.state, direction);
+  };
 
   start(options: GameOptions): void {
     this.stop(); // never run two loops at once
@@ -19,7 +48,10 @@ export class PixelViper implements Game {
     const random = createRandom(options.seed);
     const settings = resolveModifiers(options.modifiers);
     const stepMs = STEP_MS / settings.speedMultiplier; // A bigger speedMultiplier means a shorter time between moves
+    
     this.state = createSnakeGame(random);
+    this.mirror = settings.mirrorControls;
+    window.addEventListener("keydown", this.handleKey);
     
     const loop = (time: number): void => {
       if (this.state === null) {
@@ -41,6 +73,7 @@ export class PixelViper implements Game {
       cancelAnimationFrame(this.frameId);
       this.frameId = null;
     }
+    window.removeEventListener("keydown", this.handleKey);
     this.state = null;
   }
 }
