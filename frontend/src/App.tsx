@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelViper } from "./games/pixelViper/pixelViper";
+import { GameOverScreen } from "./components/GameOverScreen";
+import "./App.css";
 
 type Status = "idle" | "running" | "over";
 
@@ -18,6 +20,7 @@ function App() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    setScore(0); // a new run starts at 0, not at the last score
     setStatus("running");
     game.start({
       canvas,
@@ -39,13 +42,15 @@ function App() {
   return (
     <main>
       <h1>PixelVault</h1>
-      <canvas ref={canvasRef} width={520} height={520} />
       <p>Score: {score}</p>
-      <p>
+      <p className="status">
         {status === "idle" && "Press start"}
         {status === "running" && "Running..."}
-        {status === "over" && "Game over!"}
       </p>
+      <div className="game-area">
+        <canvas ref={canvasRef} width={1000} height={1000} />
+        {status === "over" && <GameOverScreen score={score} onRetry={handleStart} />}
+      </div>
       <button onClick={handleStart} disabled={status === "running"}>Start</button>
       <button onClick={handleStop} disabled={status !== "running"}>Stop</button>
     </main>
