@@ -38,7 +38,7 @@ function App() {
 
   return (
     <main>
-      <h1>Game wrapper test</h1>
+      <h1>PixelVault</h1>
       <canvas ref={canvasRef} width={520} height={520} />
       <p>Score: {score}</p>
       <p>

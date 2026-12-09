@@ -60,8 +60,19 @@ export class PixelViper implements Game {
       // Cap the time so a paused tab does not make the snake jump far ahead
       const deltaMs = Math.min(time - this.lastTime, 100);
       this.lastTime = time;
+      
+      const previous = this.state;
       this.state = update(this.state, deltaMs, stepMs, random);
       renderSnake(context, this.state);
+      
+      if (this.state.score !== previous.score) {
+        options.onScore(this.state.score);
+      }
+      if (this.state.gameOver) {
+        options.onGameOver(this.state.score);
+        return;
+      }
+      
       this.frameId = requestAnimationFrame(loop);
     };
     this.lastTime = performance.now();
