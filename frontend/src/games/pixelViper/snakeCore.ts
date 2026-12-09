@@ -12,7 +12,7 @@ export interface Cell {x: number; y: number}
 export interface SnakeState {
   snake: Cell[],            // all cells of the snake, snake[0] is the head
   direction: Direction,     // the direction of the last move
-  nextDirection: Direction, // the direction the player wants for the next move
+  queue: Direction[],       // turns the player pressed that the snake has not made yet, oldest first
   food: Cell | null,        // where the food is, null if the board is full
   score: number,
   gameOver: boolean,
@@ -22,6 +22,7 @@ export interface SnakeState {
 export const GRID_SIZE = 20;   // the board is 20 x 20 cells
 export const STEP_MS = 150;    // time between two moves at normal speed
 export const FOOD_POINTS = 10; // score for one food
+export const MAX_QUEUED_TURNS = 2; // how many turns can wait for their step; more would make the snake lag behind the keys
 
 // The opposite of each direction. Used to block 180 degree turns
 const OPPOSITE: Record<Direction, Direction> = {
@@ -67,7 +68,7 @@ export function createSnakeGame(random: () => number): SnakeState {
   return {
     snake,
     direction: "right",
-    nextDirection: "right",
+    queue: [],
     food: placeFood(snake, random),
     score: 0,
     gameOver: false,
@@ -76,17 +77,26 @@ export function createSnakeGame(random: () => number): SnakeState {
 }
 
 // Handles a key press: the player wants to turn the snake.
-// This only stores the wish in nextDirection, the snake turns at its next step.
+// The turn is added to the queue, the snake makes one queued turn per step.
+// So two quick key presses (up, then left) both count, one per step.
 // Returns a new state and leaves the old one unchanged.
 export function turn(state: SnakeState, action: Direction): SnakeState {
   // After game over, key presses do nothing
   if (state.gameOver) {
     return state;
   }
-  if (action === OPPOSITE[state.direction]) {
+  // Compare with the last turn that is already planned, not with the current move.
+  // Otherwise "up, then down" would be allowed and the snake would run into itself.
+  const last = state.queue.at(-1) ?? state.direction;
+  // Same direction changes nothing, the opposite one is a 180 degree turn
+  if (action === last || action === OPPOSITE[last]) {
     return state;
   }
-  return {...state, nextDirection: action};
+  // Too many waiting turns: ignore the key
+  if (state.queue.length >= MAX_QUEUED_TURNS) {
+    return state;
+  }
+  return {...state, queue: [...state.queue, action]};
 }
 
 // Advances the game by deltaMs (the time since the last call).
@@ -104,7 +114,9 @@ export function update(state: SnakeState, deltaMs: number, stepMs: number, rando
   }
   // Time for a move: the new head is one step away from the old head
   const head = state.snake[0];
-  const step = STEP[state.nextDirection];
+  // This move uses the oldest waiting turn, or keeps going straight if there is none
+  const moveDirection = state.queue[0] ?? state.direction;
+  const step = STEP[moveDirection];
   const newHead = {x: head.x + step.x, y: head.y + step.y};
   const ate = state.food !== null && newHead.x === state.food.x && newHead.y === state.food.y;
   
@@ -127,8 +139,9 @@ export function update(state: SnakeState, deltaMs: number, stepMs: number, rando
   return {
     ...state,
     snake: newSnake,
-    // The wish from turn() becomes the real direction now
-    direction: state.nextDirection,
+    // The turn that was just used becomes the real direction and leaves the queue
+    direction: moveDirection,
+    queue: state.queue.slice(1),
     // Eating gives points and new food, placed on a free cell of the new snake
     food: ate ? placeFood(newSnake, random) : state.food,
     score: ate ? state.score + FOOD_POINTS : state.score,
