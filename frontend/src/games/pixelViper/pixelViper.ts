@@ -3,7 +3,8 @@ import { resolveModifiers } from "../../engine/modifiers";
 import { createRandom } from "../../engine/random";
 import type { Direction, SnakeState } from "./snakeCore";
 import { STEP_MS, createSnakeGame, update, turn } from "./snakeCore";
-import { renderSnake } from "./snakeRenderer";
+import { renderSnake, EFFECT_MS } from "./snakeRenderer";
+import type { ScoreEffect } from "./snakeRenderer";
 
 // Which keys steer the snake (arrow keys and WASD)
 const KEY_TO_DIRECTION: Record<string, Direction> = {
@@ -21,6 +22,7 @@ export class PixelViper implements Game {
   private state: SnakeState | null = null;  // the current game state, null when no game runs
   private frameId: number | null = null;    // id of the next frame, needed to cancel the loop
   private lastTime = 0;                     // time of the last frame in ms
+  private effects: ScoreEffect[] = [];      // running score effects (rings where the snake ate)
   private mirror = false;                   // true when left and right are swapped (modifier "mirror")
 
   private handleKey = (event: KeyboardEvent): void => {
@@ -50,6 +52,7 @@ export class PixelViper implements Game {
     const stepMs = STEP_MS / settings.speedMultiplier; // A bigger speedMultiplier means a shorter time between moves
     
     this.state = createSnakeGame(random);
+    this.effects = [];
     this.mirror = settings.mirrorControls;
     window.addEventListener("keydown", this.handleKey);
     
@@ -63,7 +66,16 @@ export class PixelViper implements Game {
       
       const previous = this.state;
       this.state = update(this.state, deltaMs, stepMs, random);
-      renderSnake(context, this.state);
+
+      // The score went up: remember where the eaten food was. It is in the OLD
+      // state, the new state already has new food somewhere else.
+      if (this.state.score !== previous.score && previous.food !== null) {
+        this.effects.push({ cell: previous.food, startedAt: time });
+      }
+      // Drop the effects that are finished
+      this.effects = this.effects.filter((effect) => time - effect.startedAt < EFFECT_MS);
+
+      renderSnake(context, this.state, this.effects, time);
       
       if (this.state.score !== previous.score) {
         options.onScore(this.state.score);
