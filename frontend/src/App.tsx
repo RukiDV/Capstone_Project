@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { DemoGame } from "./engine/demoGame";
+import { PixelViper } from "./games/pixelViper/pixelViper";
+import { GameOverScreen } from "./components/GameOverScreen";
+import "./App.css";
 
 type Status = "idle" | "running" | "over";
 
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [game] = useState(() => new DemoGame());
+  const [game] = useState(() => new PixelViper());
   const [score, setScore] = useState(0);
   const [status, setStatus] = useState<Status>("idle");
 
@@ -18,6 +20,7 @@ function App() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    setScore(0); // a new run starts at 0, not at the last score
     setStatus("running");
     game.start({
       canvas,
@@ -38,14 +41,16 @@ function App() {
 
   return (
     <main>
-      <h1>Game wrapper test</h1>
-      <canvas ref={canvasRef} width={400} height={240} />
+      <h1>PixelVault</h1>
       <p>Score: {score}</p>
-      <p>
+      <p className="status">
         {status === "idle" && "Press start"}
         {status === "running" && "Running..."}
-        {status === "over" && "Game over!"}
       </p>
+      <div className="game-area">
+        <canvas ref={canvasRef} width={1000} height={1000} />
+        {status === "over" && <GameOverScreen score={score} onRetry={handleStart} />}
+      </div>
       <button onClick={handleStart} disabled={status === "running"}>Start</button>
       <button onClick={handleStop} disabled={status !== "running"}>Stop</button>
     </main>

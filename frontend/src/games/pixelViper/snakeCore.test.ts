@@ -3,6 +3,7 @@ import { createRandom } from "../../engine/random";
 import {
   FOOD_POINTS,
   GRID_SIZE,
+  MAX_QUEUED_TURNS,
   STEP_MS,
   createSnakeGame,
   placeFood,
@@ -42,7 +43,7 @@ describe("createSnakeGame", () => {
     const state = createSnakeGame(fixedRandom);
 
     expect(state.direction).toBe("right");
-    expect(state.nextDirection).toBe("right");
+    expect(state.queue).toEqual([]);
     expect(state.score).toBe(0);
     expect(state.gameOver).toBe(false);
   });
@@ -97,31 +98,56 @@ describe("placeFood", () => {
 });
 
 describe("turn", () => {
-  it("stores a sideways turn as the next direction", () => {
-    expect(turn(makeState(), "up").nextDirection).toBe("up");
+  it("adds a sideways turn to the queue", () => {
+    expect(turn(makeState(), "up").queue).toEqual(["up"]);
   });
 
   it("ignores a 180 degree turn", () => {
-    expect(turn(makeState(), "left").nextDirection).toBe("right");
+    expect(turn(makeState(), "left").queue).toEqual([]);
   });
 
-  it("does not let two quick key presses turn the snake into itself", () => {
-    // moving right: up is fine, but left after up would be a 180 degree turn
+  it("ignores the direction the snake already has", () => {
+    expect(turn(makeState(), "right").queue).toEqual([]);
+  });
+
+  it("keeps two quick turns in order (up, then left)", () => {
     const afterUp = turn(makeState(), "up");
     const afterLeft = turn(afterUp, "left");
 
-    expect(afterLeft.nextDirection).toBe("up");
+    expect(afterLeft.queue).toEqual(["up", "left"]);
+  });
+
+  it("does not let two quick key presses turn the snake into itself", () => {
+    // moving right: up is fine, but down after up would be a 180 degree turn
+    const afterUp = turn(makeState(), "up");
+    const afterDown = turn(afterUp, "down");
+
+    expect(afterDown.queue).toEqual(["up"]);
+  });
+
+  it("does not queue the same turn twice", () => {
+    const afterUp = turn(makeState(), "up");
+
+    expect(turn(afterUp, "up").queue).toEqual(["up"]);
+  });
+
+  it("ignores more turns when the queue is full", () => {
+    // right -> up -> left are queued, a third key has to wait
+    const full = turn(turn(makeState(), "up"), "left");
+
+    expect(full.queue).toHaveLength(MAX_QUEUED_TURNS);
+    expect(turn(full, "down").queue).toEqual(["up", "left"]);
   });
 
   it("ignores key presses after game over", () => {
-    expect(turn(makeState({ gameOver: true }), "up").nextDirection).toBe("right");
+    expect(turn(makeState({ gameOver: true }), "up").queue).toEqual([]);
   });
 
   it("does not change the old state", () => {
     const state = makeState();
     turn(state, "up");
 
-    expect(state.nextDirection).toBe("right");
+    expect(state.queue).toEqual([]);
   });
 });
 
@@ -165,6 +191,21 @@ describe("update: moving", () => {
 
     expect(next.direction).toBe("up");
     expect(next.snake[0]).toEqual({ x: state.snake[0].x, y: state.snake[0].y - 1 });
+  });
+
+  it("makes queued turns one per step (up, then left)", () => {
+    const start = turn(turn(makeState(), "up"), "left");
+    const head = start.snake[0];
+
+    const afterFirst = step(start);
+    expect(afterFirst.direction).toBe("up");
+    expect(afterFirst.queue).toEqual(["left"]);
+    expect(afterFirst.snake[0]).toEqual({ x: head.x, y: head.y - 1 });
+
+    const afterSecond = step(afterFirst);
+    expect(afterSecond.direction).toBe("left");
+    expect(afterSecond.queue).toEqual([]);
+    expect(afterSecond.snake[0]).toEqual({ x: head.x - 1, y: head.y - 1 });
   });
 
   it("moves faster with a smaller step time (turbo)", () => {
@@ -224,28 +265,28 @@ describe("update: dying", () => {
 
   it("ends the game when the snake hits the right wall", () => {
     const snake = [{ x: lastCell, y: 5 }, { x: lastCell - 1, y: 5 }];
-    const next = step(makeState({ snake, direction: "right", nextDirection: "right" }));
+    const next = step(makeState({ snake, direction: "right" }));
 
     expect(next.gameOver).toBe(true);
   });
 
   it("ends the game when the snake hits the left wall", () => {
     const snake = [{ x: 0, y: 5 }, { x: 1, y: 5 }];
-    const next = step(makeState({ snake, direction: "left", nextDirection: "left" }));
+    const next = step(makeState({ snake, direction: "left" }));
 
     expect(next.gameOver).toBe(true);
   });
 
   it("ends the game when the snake hits the top wall", () => {
     const snake = [{ x: 5, y: 0 }, { x: 5, y: 1 }];
-    const next = step(makeState({ snake, direction: "up", nextDirection: "up" }));
+    const next = step(makeState({ snake, direction: "up" }));
 
     expect(next.gameOver).toBe(true);
   });
 
   it("ends the game when the snake hits the bottom wall", () => {
     const snake = [{ x: 5, y: lastCell }, { x: 5, y: lastCell - 1 }];
-    const next = step(makeState({ snake, direction: "down", nextDirection: "down" }));
+    const next = step(makeState({ snake, direction: "down" }));
 
     expect(next.gameOver).toBe(true);
   });
@@ -268,7 +309,7 @@ describe("update: dying", () => {
   it("ends the game when the snake runs into its own body", () => {
     // head (5,5) moves right into (6,5), which is a body cell
     const snake = [{ x: 5, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 5 }, { x: 6, y: 4 }];
-    const next = step(makeState({ snake, direction: "up", nextDirection: "right", food: { x: 0, y: 0 } }));
+    const next = step(makeState({ snake, direction: "up", queue: ["right"], food: { x: 0, y: 0 } }));
 
     expect(next.gameOver).toBe(true);
   });
@@ -276,7 +317,7 @@ describe("update: dying", () => {
   it("lets the head enter the cell the tail is leaving", () => {
     // 2 x 2 square: the head moves right into the tail cell, the tail moves away
     const snake = [{ x: 5, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 5 }];
-    const next = step(makeState({ snake, direction: "up", nextDirection: "right", food: { x: 0, y: 0 } }));
+    const next = step(makeState({ snake, direction: "up", queue: ["right"], food: { x: 0, y: 0 } }));
 
     expect(next.gameOver).toBe(false);
   });
@@ -284,7 +325,7 @@ describe("update: dying", () => {
   it("ends the game when the head enters the tail cell while eating", () => {
     // same square, but the food is in the tail cell: the snake grows, the tail stays
     const snake = [{ x: 5, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 5 }];
-    const next = step(makeState({ snake, direction: "up", nextDirection: "right", food: { x: 6, y: 5 } }));
+    const next = step(makeState({ snake, direction: "up", queue: ["right"], food: { x: 6, y: 5 } }));
 
     expect(next.gameOver).toBe(true);
   });
