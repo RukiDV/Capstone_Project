@@ -1,7 +1,24 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
+import type { Request } from "express";
+import { exchangeCodeForToken, fetchGithubUser } from "../github.js";
+import { User } from "../models/User.js";
 
 export const authRouter = Router();
+
+// express-session works with callbacks. These two helpers turn them into promises,
+// so we can use await in the callback route.
+function regenerateSession(req: Request): Promise<void> {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function saveSession(req: Request): Promise<void> {
+  return new Promise((resolve, reject) => {
+    req.session.save((error) => (error ? reject(error) : resolve()));
+  });
+}
 
 // GET /api/auth/github
 // Step 1 of the login: send the player to GitHub to allow the login.
@@ -31,4 +48,49 @@ authRouter.get("/github", (req, res) => {
     }
     res.redirect(`https://github.com/login/oauth/authorize?${params}`);
   });
+});
+
+// GET /api/auth/github/callback
+// Step 2 of the login: GitHub sends the player back here with ?code=...&state=...
+// Whatever goes wrong, the player is sent to the frontend with ?login=failed.
+authRouter.get("/github/callback", async (req, res) => {
+  const { code, state } = req.query;
+  const expectedState = req.session.oauthState;
+  // The state is single-use: remove it right away, whatever happens next
+  delete req.session.oauthState;
+
+  // The state must be the one we made for THIS player's browser (CSRF protection).
+  // A missing code means the player cancelled on GitHub (?error=access_denied).
+  if (typeof code !== "string" || typeof state !== "string" || !expectedState || state !== expectedState) {
+    res.redirect("/?login=failed");
+    return;
+  }
+
+  try {
+    const token = await exchangeCodeForToken(code);
+    const githubUser = await fetchGithubUser(token);
+
+    // Find the player by GitHub id, or create them at the first login.
+    // username and avatar are refreshed every time (they can change on GitHub).
+    // displayName is only set on creation, so a later nickname is not overwritten.
+    const user = await User.findOneAndUpdate(
+      { githubId: githubUser.id },
+      {
+        $set: { username: githubUser.login, avatarUrl: githubUser.avatar_url },
+        $setOnInsert: { displayName: githubUser.login },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+
+    // A new session id after login (protects against session fixation),
+    // then remember who is logged in.
+    await regenerateSession(req);
+    req.session.userId = user.id;
+    await saveSession(req);
+
+    res.redirect("/");
+  } catch (error) {
+    console.error("GitHub login failed:", error);
+    res.redirect("/?login=failed");
+  }
 });
