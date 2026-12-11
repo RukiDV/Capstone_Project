@@ -1,15 +1,6 @@
 import "dotenv/config";
-import express from "express"
 import mongoose from "mongoose";
-
-export const app = express();
-
-// Don't tell clients which framework we use (X-Powered-By header)
-app.disable("x-powered-by");
-
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({status: "ok"});
-})
+import { app } from "./app.js";
 
 const PORT = process.env.PORT ?? 3001;
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -25,7 +16,7 @@ async function startServer() {
     console.log("Connected to MongoDB");
         
     app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`)
+      console.log(`Server running on http://localhost:${PORT}`);
     });
   } catch (error) {
     console.error("Could not connect to MongoDB:", error instanceof Error ? error.message : error);
