@@ -5,6 +5,8 @@ import MongoStore from "connect-mongo";
 declare module "express-session" {
   interface SessionData {
     userId: string;
+    // Random value for the GitHub login, checked when GitHub sends the player back
+    oauthState?: string;
   }
 }
 
