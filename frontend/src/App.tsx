@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelViper } from "./games/pixelViper/pixelViper";
 import { GameOverScreen } from "./components/GameOverScreen";
+import { AuthBar } from "./components/AuthBar";
 import "./App.css";
 
 type Status = "idle" | "running" | "over";
@@ -42,6 +43,7 @@ function App() {
   return (
     <main>
       <h1>PixelVault</h1>
+      <AuthBar/>
       <p>Score: {score}</p>
       <p className="status">
         {status === "idle" && "Press start"}
