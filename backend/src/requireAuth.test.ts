@@ -11,7 +11,11 @@ testApp.get("/fake-login", (req, res) => {
   req.session.userId = "some-user-id";
   res.status(204).end();
 });
-testApp.get("/protected", requireAuth, (_req, res) => {
+testApp.get("/protected", requireAuth(), (_req, res) => {
+  res.json({ secret: "visible" });
+});
+
+testApp.get("/custom", requireAuth("Please log in first"), (_req, res) => {
   res.json({ secret: "visible" });
 });
 
@@ -31,5 +35,12 @@ describe("requireAuth", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ secret: "visible" });
+  });
+
+  it("uses the message that was given", async () => {
+    const response = await request(testApp).get("/custom");
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ error: "Please log in first" });
   });
 });

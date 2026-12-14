@@ -98,7 +98,7 @@ authRouter.get("/github/callback", async (req, res) => {
 
 // GET /api/auth/me
 // Who is logged in? The frontend calls this when the page loads.
-authRouter.get("/me", requireAuth, async (req, res) => {
+authRouter.get("/me", requireAuth(), async (req, res) => {
   try {
     const user = await User.findById(req.session.userId);
     if (!user) {
