@@ -3,6 +3,7 @@ import { Router } from "express";
 import type { Request } from "express";
 import { exchangeCodeForToken, fetchGithubUser } from "../github.js";
 import { User } from "../models/User.js";
+import { requireAuth } from "../requireAuth.js";
 
 export const authRouter = Router();
 
@@ -93,4 +94,42 @@ authRouter.get("/github/callback", async (req, res) => {
     console.error("GitHub login failed:", error);
     res.redirect("/?login=failed");
   }
+});
+
+// GET /api/auth/me
+// Who is logged in? The frontend calls this when the page loads.
+authRouter.get("/me", requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    if (!user) {
+      // The session points to a user that does not exist (any more): log out
+      req.session.destroy(() => {
+        res.status(401).json({ error: "Login required" });
+      });
+      return;
+    }
+    res.json({
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl ?? null,
+    });
+  } catch (error) {
+    console.error("Could not load the logged-in user:", error);
+    res.status(500).json({ error: "Could not load the logged-in user" });
+  }
+});
+
+// POST /api/auth/logout
+// POST and not GET, so another website cannot log the player out with a hidden link.
+authRouter.post("/logout", (req, res) => {
+  req.session.destroy((error) => {
+    if (error) {
+      console.error("Could not destroy the session:", error);
+      res.status(500).json({ error: "Could not log out" });
+      return;
+    }
+    res.clearCookie("connect.sid");
+    res.status(204).end();
+  });
 });
