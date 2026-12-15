@@ -15,7 +15,7 @@ export type ValidationResult =
   | { ok: false; error: string };
 
 // Type guard: after this check TypeScript knows the value is "daily" or "free"
-function isScoreMode(value: unknown): value is ScoreMode {
+export function isScoreMode(value: unknown): value is ScoreMode {
   return SCORE_MODES.some((mode) => mode === value);
 }
 
