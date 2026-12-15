@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler } from "express";
 import { authRouter } from "./routes/auth.js";
 import { challengeRouter } from "./routes/challenges.js";
+import { leaderboardRouter } from "./routes/leaderboard.js";
 import { scoresRouter } from "./routes/scores.js";
 import { sessionMiddleware } from "./session.js";
 
@@ -22,6 +23,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/challenge", challengeRouter);
 app.use("/api/scores", scoresRouter);
+app.use("/api/leaderboard", leaderboardRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   // express.json() marks broken JSON with this type
