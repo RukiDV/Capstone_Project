@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+// The game page creates a PixelViper. The real one needs a canvas and a game loop, so it is replaced.
+vi.mock("./games/pixelViper/pixelViper", () => ({
+  PixelViper: class {
+    start = vi.fn();
+    stop = vi.fn();
+  },
+}));
+
+beforeEach(() => {
+  // AuthBar asks who is logged in (nobody), the lobby asks for today's challenge
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url === "/api/challenge/today"
+        ? new Response(JSON.stringify({ date: "2026-12-17", seed: 1, modifiers: [] }))
+        : new Response("{}", { status: 401 }),
+    ),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function renderAt(address: string) {
+  render(
+    <MemoryRouter initialEntries={[address]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+describe("App routes", () => {
+  it("shows the lobby at /", async () => {
+    renderAt("/");
+
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+
+  it.each(["/play/free", "/play/daily"])("shows the game at %s", (address) => {
+    renderAt(address);
+
+    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
+  });
+
+  it("shows the leaderboards at /leaderboards", () => {
+    renderAt("/leaderboards");
+
+    expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
+  });
+
+  it.each(["/", "/play/free", "/leaderboards"])("keeps the title and the login bar at %s", async (address) => {
+    renderAt(address);
+
+    expect(screen.getByRole("heading", { name: "PixelVault" })).not.toBeNull();
+    expect(await screen.findByRole("link", { name: /Log in with GitHub/ })).not.toBeNull();
+  });
+});
+
+describe("App navigation", () => {
+  it("goes from the lobby to free play and back", async () => {
+    renderAt("/");
+
+    fireEvent.click(screen.getByRole("link", { name: "Free play" }));
+    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+
+  it("goes from the lobby to the daily challenge", async () => {
+    renderAt("/");
+
+    fireEvent.click(await screen.findByRole("link", { name: /Daily challenge/ }));
+
+    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
+  });
+
+  it("goes from the lobby to the leaderboards and back", async () => {
+    renderAt("/");
+
+    fireEvent.click(screen.getByRole("link", { name: /Leaderboards/ }));
+    expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+});
