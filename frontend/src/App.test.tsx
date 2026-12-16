@@ -57,6 +57,17 @@ describe("App routes", () => {
     expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
   });
 
+  it("shows a not found page with a way back for an unknown address", async () => {
+    renderAt("/does-not-exist");
+
+    expect(screen.getByRole("heading", { name: "Page not found" })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "PixelVault" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+
   it.each(["/", "/play/free", "/leaderboards"])("keeps the title and the login bar at %s", async (address) => {
     renderAt(address);
 

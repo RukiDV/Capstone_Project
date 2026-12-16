@@ -42,6 +42,16 @@ describe("useTodayChallenge", () => {
     await waitFor(() => expect(result.current.status).toBe("error"));
   });
 
+  it.each([{}, { date: 20261217 }, { date: null }])(
+    "is in the error state when the answer has no date text: %j",
+    async (body) => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body))));
+      const { result } = renderHook(() => useTodayChallenge());
+
+      await waitFor(() => expect(result.current.status).toBe("error"));
+    },
+  );
+
   it("is in the error state when the server cannot be reached", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
     const { result } = renderHook(() => useTodayChallenge());

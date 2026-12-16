@@ -3,6 +3,7 @@ import { AuthBar } from "./components/AuthBar";
 import { LobbyPage } from "./pages/LobbyPage";
 import { PlayPage } from "./pages/PlayPage";
 import { LeaderboardsPage } from "./pages/LeaderboardsPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 
 // The frame that stays on every page (title, login). Below it, the address decides the page.
 function App() {
@@ -15,6 +16,7 @@ function App() {
         <Route path="/play/free" element={<PlayPage />} />
         <Route path="/play/daily" element={<PlayPage />} />
         <Route path="/leaderboards" element={<LeaderboardsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </main>
   );

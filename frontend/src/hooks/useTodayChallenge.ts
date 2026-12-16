@@ -18,7 +18,9 @@ export function useTodayChallenge(): TodayChallenge {
         const response = await fetch("/api/challenge/today");
         // fetch only throws when the server cannot be reached. A 500 still "works", so check ok.
         if (!response.ok) throw new Error(`Status ${response.status}`);
-        const body: { date: string } = await response.json();
+        const body: { date?: unknown } = await response.json();
+        // Do not trust the shape of the answer: without a date there is nothing to show
+        if (typeof body.date !== "string") throw new Error("Answer has no date");
         if (!cancelled) setChallenge({ status: "ready", date: body.date });
       } catch {
         if (!cancelled) setChallenge({ status: "error" });
