@@ -8,24 +8,29 @@ export function LobbyPage() {
   const challenge = useTodayChallenge();
 
   return (
-    <section className="lobby-cabinets">
-      <ComingSoonCabinet />
-      <GameCabinet title="Pixel Viper" subtitle="Snake-style">
-        <Link className="cabinet-button cabinet-button--free" to="/play/free">
-          Free play
-        </Link>
-        {challenge.status === "error" ? (
-          <p className="cabinet-error" role="alert">
-            Today's challenge is not available right now. Try free play instead.
-          </p>
-        ) : (
-          <Link className="cabinet-button cabinet-button--daily" to="/play/daily">
-            Daily challenge
-            <small>{challenge.status === "ready" ? challenge.date : "Loading..."}</small>
+    <section>
+      <div className="lobby-cabinets">
+        <ComingSoonCabinet />
+        <GameCabinet title="Pixel Viper" subtitle="Snake-style">
+          <Link className="cabinet-button cabinet-button--free" to="/play/free">
+            Free play
           </Link>
-        )}
-      </GameCabinet>
-      <ComingSoonCabinet />
+          {challenge.status === "error" ? (
+            <p className="cabinet-error" role="alert">
+              Today's challenge is not available right now. Try free play instead.
+            </p>
+          ) : (
+            <Link className="cabinet-button cabinet-button--daily" to="/play/daily">
+              Daily challenge
+              <small>{challenge.status === "ready" ? challenge.date : "Loading..."}</small>
+            </Link>
+          )}
+        </GameCabinet>
+        <ComingSoonCabinet />
+      </div>
+      <nav className="lobby-footer">
+        <Link to="/leaderboards">Leaderboards &rarr;</Link>
+      </nav>
     </section>
   );
 }

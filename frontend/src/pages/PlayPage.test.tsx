@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameOptions } from "../engine/game";
 import { PlayPage } from "./PlayPage";
@@ -27,7 +28,7 @@ function lastOptions(): GameOptions {
 
 describe("PlayPage", () => {
   it("shows a score of 0 and the start prompt", () => {
-    render(<PlayPage />);
+    render(<MemoryRouter><PlayPage /></MemoryRouter>);
 
     expect(screen.getByText("Score: 0")).not.toBeNull();
     expect(screen.getByText("Press start")).not.toBeNull();
@@ -36,7 +37,7 @@ describe("PlayPage", () => {
   });
 
   it("starts the game with the canvas, a seed and no modifiers", () => {
-    render(<PlayPage />);
+    render(<MemoryRouter><PlayPage /></MemoryRouter>);
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
@@ -50,7 +51,7 @@ describe("PlayPage", () => {
   });
 
   it("shows the score the game reports", () => {
-    render(<PlayPage />);
+    render(<MemoryRouter><PlayPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
     act(() => lastOptions().onScore(30));
@@ -59,7 +60,7 @@ describe("PlayPage", () => {
   });
 
   it("shows the game over screen with the final score", () => {
-    render(<PlayPage />);
+    render(<MemoryRouter><PlayPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
     act(() => lastOptions().onGameOver(50));
@@ -69,7 +70,7 @@ describe("PlayPage", () => {
   });
 
   it("starts a new run from 0 when the player plays again", () => {
-    render(<PlayPage />);
+    render(<MemoryRouter><PlayPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     act(() => lastOptions().onGameOver(50));
 
@@ -81,7 +82,7 @@ describe("PlayPage", () => {
   });
 
   it("stops the game with the stop button", () => {
-    render(<PlayPage />);
+    render(<MemoryRouter><PlayPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -91,7 +92,7 @@ describe("PlayPage", () => {
   });
 
   it("stops the game when the page is left", () => {
-    const { unmount } = render(<PlayPage />);
+    const { unmount } = render(<MemoryRouter><PlayPage /></MemoryRouter>);
     stopMock.mockClear();
 
     unmount();

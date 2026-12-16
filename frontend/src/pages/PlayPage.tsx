@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelViper } from "../games/pixelViper/pixelViper";
+import { BackToLobbyLink } from "../components/BackToLobbyLink";
 import { GameOverScreen } from "../components/GameOverScreen";
 import "./PlayPage.css";
 
@@ -41,6 +42,7 @@ export function PlayPage() {
 
   return (
     <section>
+      <BackToLobbyLink />
       <p>Score: {score}</p>
       <p className="status">
         {status === "idle" && "Press start"}

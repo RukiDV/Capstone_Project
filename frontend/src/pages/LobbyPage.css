@@ -13,3 +13,13 @@
   flex: 1 1 160px;
   max-width: 240px;
 }
+
+/* The link to the leaderboards, below the cabinets and on the left (see the wireframe) */
+.lobby-footer {
+  margin-top: 32px;
+  text-align: left;
+}
+
+.lobby-footer a {
+  color: var(--text-h);
+}
