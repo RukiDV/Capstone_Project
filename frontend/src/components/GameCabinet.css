@@ -54,6 +54,21 @@
   background: #e8ecff;
 }
 
+/* The small line under the button text (the date of the daily challenge) */
+.cabinet-button small {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+}
+
+/* Shown instead of the Daily button when the challenge cannot be loaded */
+.cabinet-error {
+  max-width: 220px;
+  color: #ff3da5;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 /* Visible focus for keyboard users */
 .cabinet-button:focus-visible {
   outline: 3px solid #e8ecff;
