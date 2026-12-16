@@ -1,0 +1,25 @@
+/* The three cabinets side by side: coming soon, Pixel Viper, coming soon */
+.lobby-cabinets {
+  display: flex;
+  justify-content: center;
+  /* stretch (the default) makes all three boxes equally tall */
+  align-items: stretch;
+  gap: 24px;
+  flex-wrap: wrap; /* on a narrow screen the cabinets move below each other */
+}
+
+/* Each side cabinet takes the same space, Pixel Viper keeps the size of its content */
+.lobby-cabinets > .cabinet-soon {
+  flex: 1 1 160px;
+  max-width: 240px;
+}
+
+/* The link to the leaderboards, below the cabinets and on the left (see the wireframe) */
+.lobby-footer {
+  margin-top: 32px;
+  text-align: left;
+}
+
+.lobby-footer a {
+  color: var(--text-h);
+}

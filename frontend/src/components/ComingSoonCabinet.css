@@ -1,0 +1,27 @@
+/* A cabinet that is not available yet: dashed, grey and without any hover effect */
+.cabinet-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 32px;
+  border: 4px dashed #6b7280;
+  color: #6b7280;
+  opacity: 0.6;
+  /* The pixel font comes with the retro look (#17), until then the fallback is used */
+  font-family: "Press Start 2P", ui-monospace, Consolas, monospace;
+}
+
+/* index.css sets a color for h2, so it has to be overridden here */
+.cabinet-soon h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+.cabinet-soon p {
+  font-size: 12px;
+  text-transform: uppercase;
+}

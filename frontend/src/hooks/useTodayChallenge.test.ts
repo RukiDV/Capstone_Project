@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useTodayChallenge } from "./useTodayChallenge";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("useTodayChallenge", () => {
+  it("starts in the loading state", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {}))); // never answers
+    const { result } = renderHook(() => useTodayChallenge());
+
+    expect(result.current).toEqual({ status: "loading" });
+  });
+
+  it("asks the server for today's challenge", () => {
+    const fetchMock = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useTodayChallenge());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/challenge/today");
+  });
+
+  it("is ready with the date when the server answers", async () => {
+    const body = { date: "2026-12-17", seed: 123, modifiers: [] };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body))));
+    const { result } = renderHook(() => useTodayChallenge());
+
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+
+    expect(result.current).toEqual({ status: "ready", date: "2026-12-17" });
+  });
+
+  it("is in the error state when the server answers with an error status", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    const { result } = renderHook(() => useTodayChallenge());
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+  });
+
+  it.each([{}, { date: 20261217 }, { date: null }])(
+    "is in the error state when the answer has no date text: %j",
+    async (body) => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body))));
+      const { result } = renderHook(() => useTodayChallenge());
+
+      await waitFor(() => expect(result.current.status).toBe("error"));
+    },
+  );
+
+  it("is in the error state when the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
+    const { result } = renderHook(() => useTodayChallenge());
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+  });
+});

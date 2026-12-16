@@ -1,107 +1,109 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GameOptions } from "./engine/game";
 import App from "./App";
 
-// The real game needs a canvas and a game loop. Here it is replaced by a fake
-// that only remembers how it was started, so the test can play the part of the game.
-const { startMock, stopMock } = vi.hoisted(() => ({ startMock: vi.fn(), stopMock: vi.fn() }));
+// The game page creates a PixelViper. The real one needs a canvas and a game loop, so it is replaced.
 vi.mock("./games/pixelViper/pixelViper", () => ({
   PixelViper: class {
-    start = startMock;
-    stop = stopMock;
+    start = vi.fn();
+    stop = vi.fn();
   },
 }));
 
 beforeEach(() => {
-  // AuthBar asks the server who is logged in: nobody
-  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
+  // AuthBar asks who is logged in (nobody), the lobby asks for today's challenge
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url === "/api/challenge/today"
+        ? new Response(JSON.stringify({ date: "2026-12-17", seed: 1, modifiers: [] }))
+        : new Response("{}", { status: 401 }),
+    ),
+  );
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  startMock.mockClear();
-  stopMock.mockClear();
 });
 
-// The options that App gave to the game at the last start
-function lastOptions(): GameOptions {
-  return startMock.mock.calls.at(-1)?.[0] as GameOptions;
+function renderAt(address: string) {
+  render(
+    <MemoryRouter initialEntries={[address]}>
+      <App />
+    </MemoryRouter>,
+  );
 }
 
-describe("App", () => {
-  it("shows the title, a score of 0 and the start prompt", () => {
-    render(<App />);
+describe("App routes", () => {
+  it("shows the lobby at /", async () => {
+    renderAt("/");
+
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+
+  it.each(["/play/free", "/play/daily"])("shows the game at %s", (address) => {
+    renderAt(address);
+
+    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
+  });
+
+  it("shows the leaderboards at /leaderboards", () => {
+    renderAt("/leaderboards");
+
+    expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
+  });
+
+  it("shows a not found page with a way back for an unknown address", async () => {
+    renderAt("/does-not-exist");
+
+    expect(screen.getByRole("heading", { name: "Page not found" })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "PixelVault" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+
+  it.each(["/", "/play/free", "/leaderboards"])("keeps the title and the login bar at %s", async (address) => {
+    renderAt(address);
 
     expect(screen.getByRole("heading", { name: "PixelVault" })).not.toBeNull();
-    expect(screen.getByText("Score: 0")).not.toBeNull();
-    expect(screen.getByText("Press start")).not.toBeNull();
-    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByRole("link", { name: /Log in with GitHub/ })).not.toBeNull();
+  });
+});
+
+describe("App navigation", () => {
+  it("goes from the lobby to free play and back", async () => {
+    renderAt("/");
+
+    fireEvent.click(screen.getByRole("link", { name: "Free play" }));
+    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
   });
 
-  it("starts the game with the canvas, a seed and no modifiers", () => {
-    render(<App />);
+  it("goes from the lobby to the daily challenge", async () => {
+    renderAt("/");
 
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("link", { name: /Daily challenge/ }));
 
-    const options = lastOptions();
-    expect(options.canvas).toBeInstanceOf(HTMLCanvasElement);
-    expect(options.seed).toBe(42);
-    expect(options.modifiers).toEqual([]);
-    expect(screen.getByText("Running...")).not.toBeNull();
-    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
   });
 
-  it("shows the score the game reports", () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  it("goes from the lobby to the leaderboards and back", async () => {
+    renderAt("/");
 
-    act(() => lastOptions().onScore(30));
+    fireEvent.click(screen.getByRole("link", { name: /Leaderboards/ }));
+    expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
 
-    expect(screen.getByText("Score: 30")).not.toBeNull();
-  });
-
-  it("shows the game over screen with the final score", () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
-
-    act(() => lastOptions().onGameOver(50));
-
-    expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull();
-    expect(screen.getByText("Score: 50")).not.toBeNull();
-  });
-
-  it("starts a new run from 0 when the player plays again", () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    act(() => lastOptions().onGameOver(50));
-
-    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
-
-    expect(startMock).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("Score: 0")).not.toBeNull();
-  });
-
-  it("stops the game with the stop button", () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
-
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
-
-    expect(stopMock).toHaveBeenCalled();
-    expect(screen.getByText("Press start")).not.toBeNull();
-  });
-
-  it("stops the game when the page is left", () => {
-    const { unmount } = render(<App />);
-    stopMock.mockClear();
-
-    unmount();
-
-    expect(stopMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
   });
 });
