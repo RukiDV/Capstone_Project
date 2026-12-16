@@ -10,3 +10,12 @@ describe("GET /api/health", () => {
     expect(response.body).toEqual({ status: "ok" });
   });
 });
+
+describe("unknown API addresses", () => {
+  it("answer 404 with a JSON error", async () => {
+    const response = await request(app).get("/api/does-not-exist");
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: "Not found" });
+  });
+});
