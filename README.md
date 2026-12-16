@@ -8,6 +8,12 @@ The first game is **Pixel Viper**, a Snake-style game.
 
 > Neue Fische capstone project, deadline 15.01.2027. Work in progress.
 
+## Live demo
+
+**[https://pixelvault-bltw.onrender.com](https://pixelvault-bltw.onrender.com)**
+
+The app runs on the free plan of Render. When nobody has used it for a while, the server goes to sleep and the first request can take up to a minute. Open the link a bit before a demo.
+
 ## Core idea
 
 Open the app, pick a game and play. Two ways to play:
@@ -96,10 +102,16 @@ Copy the example file and fill in your own values:
 cp backend/.env.example backend/.env
 ```
 
-| Variable      | Description                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| `PORT`        | Port of the backend server (default `3001`)                                                      |
-| `MONGODB_URI` | MongoDB Atlas connection string, including the database name `pixelvault` after the host name |
+| Variable               | Description                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `PORT`                 | Port of the backend server (default `3001`)                                                      |
+| `MONGODB_URI`          | MongoDB Atlas connection string, including the database name `pixelvault` after the host name |
+| `GITHUB_CLIENT_ID`     | Client id of your GitHub OAuth app for development                                               |
+| `GITHUB_CLIENT_SECRET` | Client secret of that app                                                                        |
+| `SESSION_SECRET`       | Long random text that signs the session cookie, create one with `openssl rand -hex 32`          |
+
+To get the GitHub keys, register an OAuth app in GitHub under Settings → Developer settings → OAuth Apps.
+Use `http://localhost:5173` as homepage URL and `http://localhost:5173/api/auth/github/callback` as callback URL.
 
 The `.env` file contains secrets and is never committed to git.
 
@@ -126,6 +138,31 @@ npm run dev
 
 Open the address shown in the terminal (usually [http://localhost:5173](http://localhost:5173)).
 
+## Deployment
+
+The whole app runs as **one web service on [Render](https://render.com)**, with the database on MongoDB Atlas.
+In production the Express server also delivers the built React app (`frontend/dist`), so the website and the API
+share one address. This is needed for the session cookie and for the GitHub login.
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --include=dev --prefix backend && npm run build --prefix backend` |
+| Start command | `npm start --prefix backend` |
+| Health check path | `/api/health` |
+| Branch | `master`, every merge is deployed automatically |
+
+Environment variables on the host (the values are secret and only set there):
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` (turns on the secure cookie, `trust proxy` and serving the frontend) |
+| `NODE_VERSION` | `22` |
+| `MONGODB_URI` | Atlas connection string with its own database name `pixelvault-prod`, so development data stays out of the live site |
+| `SESSION_SECRET` | its own long random text, different from development |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | keys of a separate GitHub OAuth app whose callback URL is `https://pixelvault-bltw.onrender.com/api/auth/github/callback` |
+
+MongoDB Atlas must allow the host in Network Access. A free Render service has no fixed IP address, so the entry is `0.0.0.0/0`.
+
 ## CI pipeline
 
 A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every pull request and on every push to `master`.
@@ -133,11 +170,11 @@ It has three jobs that run in parallel:
 
 | Job                      | What it does                                                         |
 | ------------------------ | -------------------------------------------------------------------- |
-| Backend install | Installs the backend dependencies with `npm ci`, checks the types and compiles the TypeScript |
+| Backend install | Installs the backend dependencies with `npm ci`, checks the types, compiles the TypeScript and runs the Supertest tests |
 | Frontend lint and build  | Installs the frontend dependencies, runs ESLint, checks the types, builds the app and runs the unit tests |
 | SonarQube Cloud scan     | Analyses `backend/` and `frontend/src` for bugs, security issues and code smells |
 
-Tests will be added to the pipeline as soon as the first endpoints have them.
+The backend tests use Supertest with an in-memory MongoDB, so they never touch the real database.
 
 The `master` branch is protected by a ruleset: changes are only merged through a pull request,
 and all three checks must be green before the merge button is enabled.
