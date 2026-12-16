@@ -29,7 +29,7 @@ export function validateLeaderboardQuery(query: unknown) : LeaderboardValidation
 
   let limit = 20;
   if (input.limit !== undefined) {
-    limit = typeof input.limit === "string" ? Number(input.limit) : NaN;
+    limit = typeof input.limit === "string" ? Number(input.limit) : Number.NaN;
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
       return { ok: false, error: "Limit must be a whole number between 1 and 100" };
     }

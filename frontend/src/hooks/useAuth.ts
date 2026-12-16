@@ -25,7 +25,7 @@ export function useAuth() {
         setLoading(false);
       }
     }
-    loadUser();
+    void loadUser();
   }, []);
 
   async function logout() {
