@@ -13,8 +13,9 @@ function App() {
       <AuthBar />
       <Routes>
         <Route path="/" element={<LobbyPage />} />
-        <Route path="/play/free" element={<PlayPage />} />
-        <Route path="/play/daily" element={<PlayPage />} />
+        {/* The keys make React build a new page when the mode changes, instead of reusing the running one */}
+        <Route path="/play/free" element={<PlayPage key="free" mode="free" />} />
+        <Route path="/play/daily" element={<PlayPage key="daily" mode="daily" />} />
         <Route path="/leaderboards" element={<LeaderboardsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

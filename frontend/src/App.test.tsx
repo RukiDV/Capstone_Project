@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { Link, MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
@@ -44,11 +44,15 @@ describe("App routes", () => {
     await screen.findByText("2026-12-17");
   });
 
-  it.each(["/play/free", "/play/daily"])("shows the game at %s", (address) => {
+  it.each([
+    ["/play/free", "Free play"],
+    ["/play/daily", "Daily challenge"],
+  ])("shows the game with its mode label at %s", (address, label) => {
     renderAt(address);
 
     expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
     expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
+    expect(screen.getByText(label).className).toBe("mode-label");
   });
 
   it("shows the leaderboards at /leaderboards", () => {
@@ -86,6 +90,24 @@ describe("App navigation", () => {
     fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
     expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
     await screen.findByText("2026-12-17");
+  });
+
+  it("starts fresh when the player switches from free play to the daily challenge", () => {
+    // A link between the two game pages does not exist yet (#66 adds one), so the test brings its own
+    render(
+      <MemoryRouter initialEntries={["/play/free"]}>
+        <Link to="/play/daily">switch</Link>
+        <App />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByText("Running...")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: "switch" }));
+
+    expect(screen.getByText("Daily challenge")).not.toBeNull();
+    expect(screen.queryByText("Running...")).toBeNull();
+    expect(screen.getByText("Press start")).not.toBeNull();
   });
 
   it("goes from the lobby to the daily challenge", async () => {
