@@ -1,0 +1,6 @@
+/* The message when today's challenge cannot be loaded, with a gap to the link below it */
+.daily-error {
+  margin-bottom: 16px;
+  color: #c0267d;
+  font-weight: bold;
+}

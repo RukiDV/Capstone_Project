@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { parseModifiers } from "../engine/modifiers";
 import type { Modifier } from "../engine/modifiers";
 
+// Shown by the lobby and by the daily page, so the text exists in one place
+export const CHALLENGE_ERROR_MESSAGE = "Today's challenge is not available right now. Try free play instead.";
+
 // Exactly one of these three is true at any time, so the page cannot show "ready" and "error" together
 export type TodayChallenge =
   | { status: "loading" }

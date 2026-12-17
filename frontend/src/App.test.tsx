@@ -44,15 +44,20 @@ describe("App routes", () => {
     await screen.findByText("2026-12-17");
   });
 
-  it.each([
-    ["/play/free", "Free play"],
-    ["/play/daily", "Daily challenge"],
-  ])("shows the game with its mode label at %s", (address, label) => {
-    renderAt(address);
+  it("shows the game with its mode label at /play/free", () => {
+    renderAt("/play/free");
 
     expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
     expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
-    expect(screen.getByText(label).className).toBe("mode-label");
+    expect(screen.getByText("Free play").className).toBe("mode-label");
+  });
+
+  it("shows the game with its mode label at /play/daily, after the challenge is loaded", async () => {
+    renderAt("/play/daily");
+
+    expect(await screen.findByRole("button", { name: "Start" })).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
+    expect(screen.getByText("Daily challenge").className).toBe("mode-label");
   });
 
   it("shows the leaderboards at /leaderboards", () => {
@@ -92,8 +97,8 @@ describe("App navigation", () => {
     await screen.findByText("2026-12-17");
   });
 
-  it("starts fresh when the player switches from free play to the daily challenge", () => {
-    // A link between the two game pages does not exist yet (#66 adds one), so the test brings its own
+  it("starts fresh when the player switches from free play to the daily challenge", async () => {
+    // A link between the two game pages does not exist yet, so the test brings its own
     render(
       <MemoryRouter initialEntries={["/play/free"]}>
         <Link to="/play/daily">switch</Link>
@@ -105,9 +110,9 @@ describe("App navigation", () => {
 
     fireEvent.click(screen.getByRole("link", { name: "switch" }));
 
+    expect(await screen.findByText("Press start")).not.toBeNull();
     expect(screen.getByText("Daily challenge")).not.toBeNull();
     expect(screen.queryByText("Running...")).toBeNull();
-    expect(screen.getByText("Press start")).not.toBeNull();
   });
 
   it("goes from the lobby to the daily challenge", async () => {
@@ -115,7 +120,7 @@ describe("App navigation", () => {
 
     fireEvent.click(await screen.findByRole("link", { name: /Daily challenge/ }));
 
-    expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
+    expect(await screen.findByRole("button", { name: "Start" })).not.toBeNull();
   });
 
   it("goes from the lobby to the leaderboards and back", async () => {
