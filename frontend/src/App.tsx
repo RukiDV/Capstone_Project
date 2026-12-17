@@ -13,8 +13,8 @@ function App() {
       <AuthBar />
       <Routes>
         <Route path="/" element={<LobbyPage />} />
-        <Route path="/play/free" element={<PlayPage />} />
-        <Route path="/play/daily" element={<PlayPage />} />
+        <Route path="/play/free" element={<PlayPage mode="free" />} />
+        <Route path="/play/daily" element={<PlayPage mode="daily" />} />
         <Route path="/leaderboards" element={<LeaderboardsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

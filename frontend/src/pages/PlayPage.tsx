@@ -5,8 +5,15 @@ import { GameOverScreen } from "../components/GameOverScreen";
 import "./PlayPage.css";
 
 type Status = "idle" | "running" | "over";
+type PlayMode = "free" | "daily";
 
-export function PlayPage() {
+// Record<PlayMode, string> forces a label for every mode: a new mode without a label does not compile
+const MODE_LABELS: Record<PlayMode, string> = {
+  free: "Free play",
+  daily: "Daily challenge",
+};
+
+export function PlayPage({ mode }: { mode: PlayMode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [game] = useState(() => new PixelViper());
   const [score, setScore] = useState(0);
@@ -43,6 +50,7 @@ export function PlayPage() {
   return (
     <section>
       <BackToLobbyLink />
+      <p className="mode-label">{MODE_LABELS[mode]}</p>
       <p>Score: {score}</p>
       <p className="status">
         {status === "idle" && "Press start"}

@@ -44,11 +44,15 @@ describe("App routes", () => {
     await screen.findByText("2026-12-17");
   });
 
-  it.each(["/play/free", "/play/daily"])("shows the game at %s", (address) => {
+  it.each([
+    ["/play/free", "Free play"],
+    ["/play/daily", "Daily challenge"],
+  ])("shows the game with its mode label at %s", (address, label) => {
     renderAt(address);
 
     expect(screen.getByRole("button", { name: "Start" })).not.toBeNull();
     expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
+    expect(screen.getByText(label).className).toBe("mode-label");
   });
 
   it("shows the leaderboards at /leaderboards", () => {
