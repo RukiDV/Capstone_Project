@@ -2,6 +2,15 @@
 .game-over {
   position: absolute;
   inset: 0; /* top, right, bottom and left all 0 */
+  /* A <dialog> brings its own look (border, margin, padding, a maximum size): switch it off */
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -30,6 +39,22 @@
 .game-over-score strong {
   color: #39ff88;
   font-size: 32px;
+}
+
+/* The line about saving: small, so the score stays the main thing */
+.game-over-note {
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  max-width: 80%;
+}
+
+.game-over-note strong {
+  color: #39ff88;
+}
+
+.game-over-error {
+  color: #ff3da5;
 }
 
 .game-over button {
