@@ -1,0 +1,16 @@
+/* The colours of the PixelVault design (Figma, page "Design System").
+   They are variables, so a colour is written once and used everywhere: var(--pv-gold).
+   The prefix pv- keeps them apart from the variables in index.css. */
+:root {
+  --pv-bg: #0b0f1e;          /* page background */
+  --pv-surface: #141a33;     /* cards and panels */
+  --pv-surface-2: #1c2447;   /* raised elements, the highlighted row */
+  --pv-border: #2a3566;      /* lines and outlines */
+  --pv-primary: #39ff88;     /* snake green: main actions, scores */
+  --pv-primary-dim: #1f9e52; /* pressed / secondary green */
+  --pv-accent: #ff3da5;      /* magenta: daily challenge, highlights */
+  --pv-gold: #ffd84a;        /* rank, personal best, your own entry */
+  --pv-text: #e8ecff;        /* main text */
+  --pv-muted: #8892c0;       /* secondary text */
+  --pv-error: #ff5a5f;       /* error messages */
+}
