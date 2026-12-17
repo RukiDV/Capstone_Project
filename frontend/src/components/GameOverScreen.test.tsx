@@ -40,10 +40,10 @@ describe("GameOverScreen", () => {
     expect(screen.getByRole("status").textContent).toBe("Saving your score...");
   });
 
-  it("shows the personal best when the score is saved", () => {
+  it("shows the rank and the personal best when the score is saved", () => {
     renderScreen({ status: "saved", rank: 3, personalBest: 180 });
 
-    expect(screen.getByRole("status").textContent).toBe("Personal best: 180");
+    expect(screen.getByRole("status").textContent).toBe("Rank: #3 · Personal best: 180");
   });
 
   it("asks anonymous players to log in", () => {

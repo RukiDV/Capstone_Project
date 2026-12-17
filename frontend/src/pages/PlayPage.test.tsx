@@ -203,7 +203,7 @@ describe("PlayPage saving the score", () => {
 
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock).toHaveBeenCalledWith({ score: 50, mode: "free" });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Personal best: 80"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Rank: #2 · Personal best: 80"));
   });
 
   it("shows that the score is being saved until the server answers", async () => {
@@ -216,7 +216,7 @@ describe("PlayPage saving the score", () => {
     expect(screen.getByRole("status").textContent).toBe("Saving your score...");
 
     await act(async () => answer.resolve({ status: "saved", rank: 1, personalBest: 50 }));
-    expect(screen.getByRole("status").textContent).toBe("Personal best: 50");
+    expect(screen.getByRole("status").textContent).toBe("Rank: #1 · Personal best: 50");
   });
 
   it("asks anonymous players to log in", async () => {
@@ -256,14 +256,51 @@ describe("PlayPage saving the score", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("does not send daily runs yet (#66)", () => {
+  it("sends the score of a daily run with the date of the challenge and shows the rank", async () => {
+    submitMock.mockResolvedValue({ status: "saved", rank: 4, personalBest: 90 });
     renderMode("daily");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
-    act(() => lastOptions().onGameOver(50));
+    act(() => lastOptions().onGameOver(90));
+
+    expect(submitMock).toHaveBeenCalledTimes(1);
+    expect(submitMock).toHaveBeenCalledWith({ score: 90, mode: "daily", date: "2026-12-17" });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Rank: #4 · Personal best: 90"));
+  });
+
+  it("does not send a daily run without points", () => {
+    renderMode("daily");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(0));
 
     expect(submitMock).not.toHaveBeenCalled();
-    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("asks anonymous players to log in after a daily run and sends nothing more", async () => {
+    submitMock.mockResolvedValue({ status: "not-logged-in" });
+    renderMode("daily");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(90));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Log in to save your score."));
+    expect(submitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the error message after a failed daily save and the player can play the same board again", async () => {
+    submitMock.mockResolvedValue({ status: "failed" });
+    renderMode("daily");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(90));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Your score could not be saved. Please try again.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+
+    expect(startMock).toHaveBeenCalledTimes(2);
+    expect(lastOptions().seed).toBe(777);
   });
 
   it("forgets the message of the last run when a new run starts", async () => {

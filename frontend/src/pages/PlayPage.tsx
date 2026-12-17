@@ -39,12 +39,16 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
   }, [game]);
 
   async function saveScore(finalScore: number, run: number) {
-    // Only free play sends scores for now (daily runs are sent in the next step of #66).
     // The server refuses 0 points, and a run without points needs no leaderboard entry.
-    if (mode !== "free" || finalScore <= 0) return;
+    if (finalScore <= 0) return;
 
     setSaveState({ status: "saving" });
-    const result = await submitScore({ score: finalScore, mode });
+    // A daily score belongs to the day of its challenge, so the date goes with it
+    const result = await submitScore(
+      challenge
+        ? { score: finalScore, mode: "daily", date: challenge.date }
+        : { score: finalScore, mode: "free" },
+    );
     if (runCount.current === run) setSaveState(result);
   }
 
