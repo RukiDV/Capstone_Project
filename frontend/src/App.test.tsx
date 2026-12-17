@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Link, MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -13,14 +13,16 @@ vi.mock("./games/pixelViper/pixelViper", () => ({
 }));
 
 beforeEach(() => {
-  // AuthBar asks who is logged in (nobody), the lobby asks for today's challenge
+  // AuthBar asks who is logged in (nobody), the lobby asks for today's challenge, the leaderboards are empty
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) =>
-      url === "/api/challenge/today"
-        ? new Response(JSON.stringify({ date: "2026-12-17", seed: 1, modifiers: [] }))
-        : new Response("{}", { status: 401 }),
-    ),
+    vi.fn(async (url: string) => {
+      if (url.startsWith("/api/challenge/today")) {
+        return new Response(JSON.stringify({ date: "2026-12-17", seed: 1, modifiers: [] }));
+      }
+      if (url.startsWith("/api/leaderboard")) return new Response(JSON.stringify({ entries: [] }));
+      return new Response("{}", { status: 401 });
+    }),
   );
 });
 afterEach(() => {
@@ -60,10 +62,11 @@ describe("App routes", () => {
     expect(screen.getByText("Daily challenge").className).toBe("mode-label");
   });
 
-  it("shows the leaderboards at /leaderboards", () => {
+  it("shows the leaderboards at /leaderboards", async () => {
     renderAt("/leaderboards");
 
-    expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Leaderboard" })).not.toBeNull();
+    await waitFor(() => expect(screen.getAllByText("No scores yet. Be the first!")).toHaveLength(2));
   });
 
   it("shows a not found page with a way back for an unknown address", async () => {
@@ -127,7 +130,8 @@ describe("App navigation", () => {
     renderAt("/");
 
     fireEvent.click(screen.getByRole("link", { name: /Leaderboards/ }));
-    expect(screen.getByRole("heading", { name: "Leaderboards" })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Leaderboard" })).not.toBeNull();
+    await waitFor(() => expect(screen.getAllByText("No scores yet. Be the first!")).toHaveLength(2));
 
     fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
     expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();

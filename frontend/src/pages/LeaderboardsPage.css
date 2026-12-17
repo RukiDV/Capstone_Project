@@ -1,0 +1,77 @@
+/* The leaderboard screen of the design: a dark panel with the colours of styles/tokens.css */
+.leaderboards {
+  padding: 24px;
+  background: var(--pv-bg);
+  border: 4px solid var(--pv-border);
+  color: var(--pv-text);
+  text-align: left;
+}
+
+/* The back link is made for a light page, here it has to be light on dark */
+.leaderboards .back-link {
+  color: var(--pv-text);
+}
+
+.leaderboards-header {
+  display: flex;
+  flex-wrap: wrap; /* the filter moves below the title on a narrow screen */
+  align-items: center;
+  gap: 16px 24px;
+  margin-bottom: 24px;
+}
+
+/* index.css sets a colour for headings, so it is set here again */
+.leaderboards-header h2 {
+  margin: 0;
+  color: var(--pv-text);
+  font-family: "Press Start 2P", ui-monospace, Consolas, monospace;
+  font-size: 20px;
+}
+
+.leaderboards-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.leaderboards-filter-button {
+  padding: 10px 18px;
+  font-family: "Press Start 2P", ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* The active filter: green with dark text */
+.leaderboards-filter-button--active {
+  border: 4px solid var(--pv-primary);
+  background: var(--pv-primary);
+  color: var(--pv-bg);
+}
+
+/* The filter that comes later (#33): dashed, muted and not clickable */
+.leaderboards-filter-button--later {
+  border: 4px dashed var(--pv-border);
+  background: transparent;
+  color: var(--pv-muted);
+  cursor: not-allowed;
+}
+
+.leaderboards-filter-note {
+  color: var(--pv-muted);
+  font-family: "VT323", ui-monospace, Consolas, monospace;
+  font-size: 18px;
+}
+
+/* Two boards next to each other. Below 800px wide they are below each other (mobile). */
+.leaderboards-boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 48px;
+}
+
+@media (max-width: 800px) {
+  .leaderboards-boards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
