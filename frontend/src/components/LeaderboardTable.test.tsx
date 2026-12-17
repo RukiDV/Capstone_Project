@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LeaderboardEntry } from "../hooks/useLeaderboard";
 import { LeaderboardTable } from "./LeaderboardTable";
 
@@ -79,5 +79,18 @@ describe("LeaderboardTable", () => {
     renderTable([]);
 
     expect(bodyRows()).toEqual([]);
+  });
+});
+
+describe("LeaderboardTable: same names", () => {
+  it("shows two players with the same name and the same score without a React key warning", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const twin = (avatarUrl: string): LeaderboardEntry => ({ ...entry(1, "octocat", 300), avatarUrl });
+
+    renderTable([twin("https://a/1.png"), twin("https://a/2.png")]);
+
+    expect(screen.getAllByText("octocat")).toHaveLength(2);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

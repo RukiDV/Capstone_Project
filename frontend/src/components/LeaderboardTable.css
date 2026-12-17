@@ -10,6 +10,8 @@
   font-family: "VT323", ui-monospace, Consolas, monospace;
   font-size: 22px;
   text-align: left;
+  /* Fixed column widths: a long name wraps in its cell instead of making the table wider than the panel */
+  table-layout: fixed;
 }
 
 /* Visually hidden, but still there for screen readers */
@@ -29,8 +31,13 @@
   border-bottom: 4px solid transparent;
 }
 
+.leaderboard-name {
+  /* GitHub names can have 39 characters without a space */
+  overflow-wrap: anywhere;
+}
+
 .leaderboard-rank {
-  width: 4ch;
+  width: 6ch;
   color: var(--pv-muted);
   font-size: 16px;
 }
@@ -41,6 +48,7 @@
 }
 
 .leaderboard-score {
+  width: 9ch;
   color: var(--pv-primary);
   font-size: 16px;
   text-align: right;

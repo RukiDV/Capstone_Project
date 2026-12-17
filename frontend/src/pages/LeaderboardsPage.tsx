@@ -27,7 +27,8 @@ function DailyBoard() {
 
   if (challenge.status === "loading") return <LeaderboardBoard title={DAILY_TITLE} state={{ status: "loading" }} />;
   if (challenge.status === "error") return <LeaderboardBoard title={DAILY_TITLE} state={{ status: "error" }} />;
-  return <DailyBoardOfDay date={challenge.date} />;
+  // key: a new date starts a fresh board (loading again) instead of showing the old one
+  return <DailyBoardOfDay key={challenge.date} date={challenge.date} />;
 }
 
 export function LeaderboardsPage() {

@@ -25,9 +25,9 @@ export function LeaderboardTable({ label, entries }: LeaderboardTableProps) {
       </thead>
       <tbody>
         {entries.map((entry) => (
-          // Players with the same score have the same rank, so the rank alone is no unique key
+          // Rank and name alone are not unique (shared ranks, same display names), the avatar belongs to one account
           <tr
-            key={`${entry.rank}-${entry.displayName}`}
+            key={`${entry.rank}-${entry.displayName}-${entry.avatarUrl}`}
             className={entry.isMe ? "leaderboard-row leaderboard-row--me" : "leaderboard-row"}
             aria-current={entry.isMe ? "true" : undefined}
           >

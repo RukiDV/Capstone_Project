@@ -42,6 +42,12 @@
   text-transform: uppercase;
 }
 
+/* Keyboard focus must be visible on the dark panel */
+.leaderboards-filter-button:focus-visible {
+  outline: 3px solid var(--pv-gold);
+  outline-offset: 2px;
+}
+
 /* The active filter: green with dark text */
 .leaderboards-filter-button--active {
   border: 4px solid var(--pv-primary);
