@@ -11,6 +11,9 @@ export type TodayChallenge =
   | { status: "ready"; date: string; seed: number; modifiers: Modifier[] }
   | { status: "error" };
 
+// Only the loaded state: this is what the game page needs to start a daily run
+export type ReadyChallenge = Extract<TodayChallenge, { status: "ready" }>;
+
 export function useTodayChallenge(): TodayChallenge {
   const [challenge, setChallenge] = useState<TodayChallenge>({ status: "loading" });
 

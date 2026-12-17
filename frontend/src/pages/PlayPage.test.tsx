@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameOptions } from "../engine/game";
+import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PlayPage } from "./PlayPage";
 
 // The real game needs a canvas and a game loop. Here it is replaced by a fake
@@ -36,6 +37,9 @@ afterEach(() => {
   submitMock.mockReset();
 });
 
+// What the server handed out for today (DailyPage passes it to the game page)
+const dailyChallenge: ReadyChallenge = { status: "ready", date: "2026-12-17", seed: 777, modifiers: ["turbo"] };
+
 // The options that PlayPage gave to the game at the last start
 function lastOptions(): GameOptions {
   return startMock.mock.calls.at(-1)?.[0] as GameOptions;
@@ -51,17 +55,18 @@ describe("PlayPage", () => {
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it.each([
-    ["free", "Free play"],
-    ["daily", "Daily challenge"],
-  ] as const)("shows which mode is active: %s", (mode, label) => {
-    render(
-      <MemoryRouter>
-        <PlayPage mode={mode} />
-      </MemoryRouter>,
-    );
+  it("shows the free play label and no date", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
 
-    expect(screen.getByText(label)).not.toBeNull();
+    expect(screen.getByText("Free play")).not.toBeNull();
+    expect(document.querySelector(".mode-date")).toBeNull();
+  });
+
+  it("shows the daily challenge label with the date of the challenge", () => {
+    render(<MemoryRouter><PlayPage mode="daily" challenge={dailyChallenge} /></MemoryRouter>);
+
+    expect(screen.getByText("Daily challenge")).not.toBeNull();
+    expect(screen.getByText("2026-12-17").className).toBe("mode-date");
   });
 
   it("starts the game with the canvas, a seed and no modifiers", () => {
@@ -90,13 +95,34 @@ describe("PlayPage", () => {
     expect(lastOptions().seed).toBe(1001);
   });
 
-  it("keeps the fixed seed 42 in daily mode until the daily flow exists (#66)", () => {
-    render(<MemoryRouter><PlayPage mode="daily" /></MemoryRouter>);
+  it("starts a free play run without modifiers", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
-    expect(lastOptions().seed).toBe(42);
+    expect(lastOptions().modifiers).toEqual([]);
+  });
+
+  it("starts a daily run with the seed and the modifiers of the challenge, not with a random seed", () => {
+    render(<MemoryRouter><PlayPage mode="daily" challenge={dailyChallenge} /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(lastOptions().seed).toBe(777);
+    expect(lastOptions().modifiers).toEqual(["turbo"]);
     expect(seedMock).not.toHaveBeenCalled();
+  });
+
+  it("plays the same board again in daily mode", () => {
+    render(<MemoryRouter><PlayPage mode="daily" challenge={dailyChallenge} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+
+    expect(startMock).toHaveBeenCalledTimes(2);
+    expect(lastOptions().seed).toBe(777);
+    expect(lastOptions().modifiers).toEqual(["turbo"]);
   });
 
   it("shows the score the game reports", () => {
@@ -162,7 +188,7 @@ function deferred<T>() {
 function renderMode(mode: "free" | "daily") {
   render(
     <MemoryRouter>
-      <PlayPage mode={mode} />
+      {mode === "free" ? <PlayPage mode="free" /> : <PlayPage mode="daily" challenge={dailyChallenge} />}
     </MemoryRouter>,
   );
 }

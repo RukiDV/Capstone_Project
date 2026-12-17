@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { submitScore } from "../api/scores";
 import type { ScoreMode } from "../api/scores";
 import { createRunSeed } from "../engine/runSeed";
+import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
 import { GameOverScreen } from "../components/GameOverScreen";
@@ -11,13 +12,19 @@ import "./PlayPage.css";
 type Status = "idle" | "running" | "over";
 type PlayMode = ScoreMode; // the game pages and the server know the same two modes
 
+// A daily run cannot exist without its challenge: with this union the compiler enforces it
+type PlayPageProps = { mode: "free" } | { mode: "daily"; challenge: ReadyChallenge };
+
 // Record<PlayMode, string> forces a label for every mode: a new mode without a label does not compile
 const MODE_LABELS: Record<PlayMode, string> = {
   free: "Free play",
   daily: "Daily challenge",
 };
 
-export function PlayPage({ mode }: { mode: PlayMode }) {
+export function PlayPage(props: Readonly<PlayPageProps>) {
+  const { mode } = props;
+  // Only a daily run has a challenge (seed, modifiers and date from the server)
+  const challenge = props.mode === "daily" ? props.challenge : undefined;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [game] = useState(() => new PixelViper());
   const [score, setScore] = useState(0);
@@ -32,7 +39,7 @@ export function PlayPage({ mode }: { mode: PlayMode }) {
   }, [game]);
 
   async function saveScore(finalScore: number, run: number) {
-    // Only free play sends scores for now (the daily flow comes with #66).
+    // Only free play sends scores for now (daily runs are sent in the next step of #66).
     // The server refuses 0 points, and a run without points needs no leaderboard entry.
     if (mode !== "free" || finalScore <= 0) return;
 
@@ -52,9 +59,9 @@ export function PlayPage({ mode }: { mode: PlayMode }) {
     setStatus("running");
     game.start({
       canvas,
-      // Free play: a new board every run, also for "Play again". Daily keeps seed 42 until #66.
-      seed: mode === "free" ? createRunSeed() : 42,
-      modifiers: [],
+      // Daily: the seed of the challenge, so "Play again" is the same board. Free play: a new board every run.
+      seed: challenge ? challenge.seed : createRunSeed(),
+      modifiers: challenge ? challenge.modifiers : [],
       onScore: setScore,
       onGameOver: (finalScore) => {
         setScore(finalScore);
@@ -73,6 +80,7 @@ export function PlayPage({ mode }: { mode: PlayMode }) {
     <section>
       <BackToLobbyLink />
       <p className="mode-label">{MODE_LABELS[mode]}</p>
+      {challenge && <p className="mode-date">{challenge.date}</p>}
       <p>Score: {score}</p>
       <p className="status">
         {status === "idle" && "Press start"}

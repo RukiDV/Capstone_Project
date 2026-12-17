@@ -1,19 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DailyPage } from "./DailyPage";
 
 // The game page inside needs a canvas and a game loop, so the game is replaced here
+const { startMock } = vi.hoisted(() => ({ startMock: vi.fn() }));
 vi.mock("../games/pixelViper/pixelViper", () => ({
   PixelViper: class {
-    start = vi.fn();
+    start = startMock;
     stop = vi.fn();
   },
 }));
 
 afterEach(() => {
   cleanup();
+  startMock.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -53,6 +55,17 @@ describe("DailyPage", () => {
     expect(await screen.findByRole("button", { name: "Start" })).not.toBeNull();
     expect(screen.getByText("Daily challenge")).not.toBeNull();
     expect(screen.queryByText("Loading today's challenge...")).toBeNull();
+  });
+
+  it("starts the game with the seed and the modifiers from the server and shows the date", async () => {
+    const body = { date: "2026-12-17", seed: 123, modifiers: ["mirror"] };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body))));
+    renderDaily();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+
+    expect(startMock.mock.calls[0][0]).toMatchObject({ seed: 123, modifiers: ["mirror"] });
+    expect(screen.getByText("2026-12-17")).not.toBeNull();
   });
 
   it("shows the error message with a link to free play when the challenge cannot be loaded", async () => {

@@ -33,6 +33,6 @@ export function DailyPage() {
     );
   }
 
-  // The challenge is loaded. It is handed to the game in the next step.
-  return <PlayPage mode="daily" />;
+  // The challenge is loaded: the game starts every run with its seed and modifiers
+  return <PlayPage mode="daily" challenge={challenge} />;
 }

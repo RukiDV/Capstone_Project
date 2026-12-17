@@ -25,3 +25,9 @@
   font-weight: bold;
   text-transform: uppercase;
 }
+
+/* The date of the daily challenge, right below the mode label */
+.mode-date {
+  margin-top: -0.5em;
+  font-size: 14px;
+}
