@@ -1,0 +1,75 @@
+/* One board, like in the Figma design: rank, name and score per row.
+   The colours come from styles/tokens.css. */
+.leaderboard-table {
+  width: 100%;
+  /* "separate" lets the rows have a gap between them and a frame of their own */
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  color: var(--pv-text);
+  /* The pixel fonts come with the retro look (#17), until then the fallback is used */
+  font-family: "VT323", ui-monospace, Consolas, monospace;
+  font-size: 22px;
+  text-align: left;
+}
+
+/* Visually hidden, but still there for screen readers */
+.leaderboard-table-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.leaderboard-table td {
+  padding: 14px 16px;
+  /* A transparent frame in every row, so the gold frame of "my" row does not move the text */
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.leaderboard-rank {
+  width: 4ch;
+  color: var(--pv-muted);
+  font-size: 16px;
+}
+
+/* Rank 1 is gold (also for players who share the first place) */
+.leaderboard-rank--first {
+  color: var(--pv-gold);
+}
+
+.leaderboard-score {
+  color: var(--pv-primary);
+  font-size: 16px;
+  text-align: right;
+  /* Digits of the same width, so the scores line up */
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-you {
+  margin-left: 12px;
+  color: var(--pv-gold);
+}
+
+/* My own row: raised background and a gold frame (4px, sharp corners) */
+.leaderboard-row--me td {
+  background: var(--pv-surface-2);
+  border-top-color: var(--pv-gold);
+  border-bottom-color: var(--pv-gold);
+  color: var(--pv-gold);
+}
+
+.leaderboard-row--me td:first-child {
+  border-left: 4px solid var(--pv-gold);
+}
+
+.leaderboard-row--me td:last-child {
+  border-right: 4px solid var(--pv-gold);
+}
+
+.leaderboard-row--me .leaderboard-rank,
+.leaderboard-row--me .leaderboard-score {
+  color: var(--pv-gold);
+}
