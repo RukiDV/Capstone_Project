@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import { Score } from "./models/Score.js";
 import { User } from "./models/User.js";
 import type { LeaderboardInput } from "./validateLeaderboardQuery.js";
@@ -6,6 +7,7 @@ export interface LeaderboardRow {
   score: number;
   displayName: string;
   avatarUrl: string;
+  isMe: boolean; // true for the entry of the player who asks (never an id, only this yes or no)
 }
 
 export type LeaderboardEntry = LeaderboardRow & { rank: number };
@@ -26,9 +28,15 @@ export function addRanks<T extends { score: number }>(rows: T[]): (T & { rank: n
 }
 
 // The best score of every player on one board, best first, cut to the top N.
-export async function getLeaderboard({ mode, date, limit }: LeaderboardInput): Promise<LeaderboardEntry[]> {
+// `userId` is the player who asks (from the session), or nothing when nobody is logged in.
+export async function getLeaderboard(
+  { mode, date, limit }: LeaderboardInput,
+  userId?: string,
+): Promise<LeaderboardEntry[]> {
   // Same board as in POST /scores: same mode, and for daily the same date
   const board = mode === "daily" ? { mode, date } : { mode };
+  // The text id from the session as a database id. Without a (valid) id nobody is "me".
+  const me = userId && Types.ObjectId.isValid(userId) ? new Types.ObjectId(userId) : null;
 
   const rows = await Score.aggregate<LeaderboardRow>([
     // 1. Only the runs of this board
@@ -50,8 +58,18 @@ export async function getLeaderboard({ mode, date, limit }: LeaderboardInput): P
     // 7. Only the top N. This comes AFTER the join on purpose: a score of a
     //    deleted player must not use up one of the places.
     { $limit: limit },
-    // 8. Only send what the frontend needs, no ids or other private fields
-    { $project: { _id: 0, score: "$best", displayName: "$user.displayName", avatarUrl: "$user.avatarUrl" } },
+    // 8. Only send what the frontend needs, no ids or other private fields.
+    //    isMe is the only thing we say about the id: is it the id of the player who asks?
+    //    ($eq gives true or false, and is always false when `me` is null)
+    {
+      $project: {
+        _id: 0,
+        score: "$best",
+        displayName: "$user.displayName",
+        avatarUrl: "$user.avatarUrl",
+        isMe: { $eq: ["$_id", me] },
+      },
+    },
   ]);
 
   return addRanks(rows);

@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import request from "supertest";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../app.js";
+import { getLeaderboard } from "../leaderboard.js";
 import { Score, type ScoreMode } from "../models/Score.js";
 import { User } from "../models/User.js";
 import { clearTestDb, connectTestDb, disconnectTestDb } from "../testDb.js";
@@ -10,7 +11,14 @@ beforeAll(async () => {
   await connectTestDb();
   await User.init();
 });
+beforeEach(() => {
+  // Only needed for the tests with a logged-in player
+  vi.stubEnv("GITHUB_CLIENT_ID", "test-id");
+  vi.stubEnv("GITHUB_CLIENT_SECRET", "test-secret");
+});
 afterEach(async () => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await clearTestDb();
 });
@@ -41,6 +49,23 @@ async function addRun(
   });
 }
 
+// Does a complete fake GitHub login (the player "octocat", GitHub id 42) and returns an agent
+// that keeps the session cookie, so every request after that is "logged in".
+async function loggedInAgent() {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+    url.includes("access_token")
+      ? new Response(JSON.stringify({ access_token: "fake-token" }))
+      : new Response(JSON.stringify({ id: 42, login: "octocat", avatar_url: "https://a/octocat.png" })),
+  ));
+  const agent = request.agent(app);
+  const start = await agent.get("/api/auth/github");
+  const state = new URL(start.headers.location).searchParams.get("state") ?? "";
+  await agent.get(`/api/auth/github/callback?code=the-code&state=${state}`);
+  const me = await User.findOne({ githubId: 42 });
+  if (!me) throw new Error("The fake login did not create the player");
+  return { agent, me };
+}
+
 const names = (body: { entries: { displayName: string }[] }) => body.entries.map((entry) => entry.displayName);
 
 describe("GET /api/leaderboard: empty", () => {
@@ -56,7 +81,7 @@ describe("GET /api/leaderboard: empty", () => {
 });
 
 describe("GET /api/leaderboard: free play", () => {
-  it("needs no login and sends only rank, score, name and avatar", async () => {
+  it("needs no login and sends only rank, score, name, avatar and the isMe flag", async () => {
     const ann = await makePlayer("Ann");
     await addRun(ann, 120);
 
@@ -64,7 +89,7 @@ describe("GET /api/leaderboard: free play", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.entries).toEqual([
-      { rank: 1, score: 120, displayName: "Ann", avatarUrl: "https://a/Ann.png" },
+      { rank: 1, score: 120, displayName: "Ann", avatarUrl: "https://a/Ann.png", isMe: false },
     ]);
   });
 
@@ -189,6 +214,73 @@ describe("GET /api/leaderboard: limit", () => {
     const response = await request(app).get("/api/leaderboard?mode=free&limit=1");
 
     expect(names(response.body)).toEqual(["Ann"]);
+  });
+});
+
+describe("GET /api/leaderboard: the entry of the logged-in player", () => {
+  const isMeOf = (body: { entries: { displayName: string; isMe: boolean }[] }) =>
+    Object.fromEntries(body.entries.map((entry) => [entry.displayName, entry.isMe]));
+
+  it("marks only the own entry with isMe: true", async () => {
+    const ann = await makePlayer("Ann");
+    const { agent, me } = await loggedInAgent();
+    await addRun(ann, 300);
+    await addRun(me, 200);
+
+    const response = await agent.get("/api/leaderboard?mode=free");
+
+    expect(isMeOf(response.body)).toEqual({ Ann: false, octocat: true });
+  });
+
+  it("marks the own entry on the daily board too", async () => {
+    const ann = await makePlayer("Ann");
+    const { agent, me } = await loggedInAgent();
+    await addRun(ann, 300, "daily");
+    await addRun(me, 200, "daily");
+
+    const response = await agent.get(`/api/leaderboard?mode=daily&date=${DAY}`);
+
+    expect(isMeOf(response.body)).toEqual({ Ann: false, octocat: true });
+  });
+
+  it("marks nobody for a visitor who is not logged in", async () => {
+    const ann = await makePlayer("Ann");
+    const bob = await makePlayer("Bob");
+    await addRun(ann, 300);
+    await addRun(bob, 200);
+
+    const response = await request(app).get("/api/leaderboard?mode=free");
+
+    expect(isMeOf(response.body)).toEqual({ Ann: false, Bob: false });
+  });
+
+  it("marks nobody when the logged-in player has no score on this board", async () => {
+    const ann = await makePlayer("Ann");
+    const { agent } = await loggedInAgent();
+    await addRun(ann, 300);
+
+    const response = await agent.get("/api/leaderboard?mode=free");
+
+    expect(isMeOf(response.body)).toEqual({ Ann: false });
+  });
+
+  it("does not crash and marks nobody when the id is not a valid database id", async () => {
+    const ann = await makePlayer("Ann");
+    await addRun(ann, 300);
+
+    const entries = await getLeaderboard({ mode: "free", limit: 20 }, "not-an-id");
+
+    expect(entries.map((entry) => entry.isMe)).toEqual([false]);
+  });
+
+  it("never sends the id of any player", async () => {
+    const { agent, me } = await loggedInAgent();
+    await addRun(me, 200);
+
+    const response = await agent.get("/api/leaderboard?mode=free");
+
+    expect(JSON.stringify(response.body)).not.toContain(me.id);
+    expect(Object.keys(response.body.entries[0]).sort()).toEqual(["avatarUrl", "displayName", "isMe", "rank", "score"]);
   });
 });
 
