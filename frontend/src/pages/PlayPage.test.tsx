@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameOptions } from "../engine/game";
 import { PlayPage } from "./PlayPage";
 
@@ -15,10 +15,19 @@ vi.mock("../games/pixelViper/pixelViper", () => ({
   },
 }));
 
+// The real seed is random. The fake counts up, so the test knows which seed each run gets.
+const { seedMock } = vi.hoisted(() => ({ seedMock: vi.fn() }));
+vi.mock("../engine/runSeed", () => ({ createRunSeed: seedMock }));
+
+beforeEach(() => {
+  let next = 1000;
+  seedMock.mockImplementation(() => next++);
+});
 afterEach(() => {
   cleanup();
   startMock.mockClear();
   stopMock.mockClear();
+  seedMock.mockReset();
 });
 
 // The options that PlayPage gave to the game at the last start
@@ -56,11 +65,32 @@ describe("PlayPage", () => {
 
     const options = lastOptions();
     expect(options.canvas).toBeInstanceOf(HTMLCanvasElement);
-    expect(options.seed).toBe(42);
+    expect(options.seed).toBe(1000);
     expect(options.modifiers).toEqual([]);
     expect(screen.getByText("Running...")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("gives every free play run a new seed, also for Play again", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    const firstSeed = lastOptions().seed;
+    act(() => lastOptions().onGameOver(50));
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+
+    expect(firstSeed).toBe(1000);
+    expect(lastOptions().seed).toBe(1001);
+  });
+
+  it("keeps the fixed seed 42 in daily mode until the daily flow exists (#66)", () => {
+    render(<MemoryRouter><PlayPage mode="daily" /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(lastOptions().seed).toBe(42);
+    expect(seedMock).not.toHaveBeenCalled();
   });
 
   it("shows the score the game reports", () => {

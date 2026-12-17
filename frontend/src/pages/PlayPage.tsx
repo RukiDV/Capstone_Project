@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createRunSeed } from "../engine/runSeed";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
 import { GameOverScreen } from "../components/GameOverScreen";
@@ -32,7 +33,8 @@ export function PlayPage({ mode }: { mode: PlayMode }) {
     setStatus("running");
     game.start({
       canvas,
-      seed: 42,
+      // Free play: a new board every run, also for "Play again". Daily keeps seed 42 until #66.
+      seed: mode === "free" ? createRunSeed() : 42,
       modifiers: [],
       onScore: setScore,
       onGameOver: (finalScore) => {
