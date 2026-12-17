@@ -21,7 +21,7 @@ export function GameOverScreen({score, saveState, onRetry}: GameOverScreenProps)
       {saveState.status === "saving" && <output className="game-over-note">Saving your score...</output>}
       {saveState.status === "saved" && (
         <output className="game-over-note">
-          Personal best: <strong>{saveState.personalBest}</strong>
+          Rank: <strong>#{saveState.rank}</strong> · Personal best: <strong>{saveState.personalBest}</strong>
         </output>
       )}
       {saveState.status === "not-logged-in" && (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { defaultSettings, resolveModifiers } from "./modifiers";
+import { defaultSettings, parseModifiers, resolveModifiers } from "./modifiers";
 
 describe("resolveModifiers", () => {
   it("returns the default settings when there are no modifiers", () => {
@@ -56,5 +56,19 @@ describe("resolveModifiers", () => {
     // ... the defaults must stay untouched for the next game
     expect(defaultSettings).toEqual({ speedMultiplier: 1, mirrorControls: false });
     expect(resolveModifiers([])).toEqual(defaultSettings);
+  });
+});
+
+describe("parseModifiers", () => {
+  it("keeps the known modifiers in their order", () => {
+    expect(parseModifiers(["mirror", "turbo"])).toEqual(["mirror", "turbo"]);
+  });
+
+  it("drops names that are not modifiers", () => {
+    expect(parseModifiers(["turbo", "bogus", "toString", "mirror"])).toEqual(["turbo", "mirror"]);
+  });
+
+  it("returns an empty list for an empty list", () => {
+    expect(parseModifiers([])).toEqual([]);
   });
 });

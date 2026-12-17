@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { ComingSoonCabinet } from "../components/ComingSoonCabinet";
 import { GameCabinet } from "../components/GameCabinet";
-import { useTodayChallenge } from "../hooks/useTodayChallenge";
+import { CHALLENGE_ERROR_MESSAGE, useTodayChallenge } from "../hooks/useTodayChallenge";
 import "./LobbyPage.css";
 
 export function LobbyPage() {
@@ -17,7 +17,7 @@ export function LobbyPage() {
           </Link>
           {challenge.status === "error" ? (
             <p className="cabinet-error" role="alert">
-              Today's challenge is not available right now. Try free play instead.
+              {CHALLENGE_ERROR_MESSAGE}
             </p>
           ) : (
             <Link className="cabinet-button cabinet-button--daily" to="/play/daily">

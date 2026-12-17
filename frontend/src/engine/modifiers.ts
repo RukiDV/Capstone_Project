@@ -39,6 +39,12 @@ function isModifier(name: string): name is Modifier {
   return Object.hasOwn(modifierEffects, name);
 }
 
+// Turns a list of names from outside (e.g. from the server) into a list of known modifiers.
+// Unknown names are dropped, the order of the known ones stays.
+export function parseModifiers(names: string[]): Modifier[] {
+  return names.filter(isModifier);
+}
+
 // Turns a list of modifier names into the final settings for a game.
 // Modifiers are applied in the order of the list, so they can be combined.
 export function resolveModifiers(names: string[]): GameSettings {
