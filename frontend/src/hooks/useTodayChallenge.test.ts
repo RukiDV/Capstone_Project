@@ -5,6 +5,7 @@ import { useTodayChallenge } from "./useTodayChallenge";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -22,7 +23,7 @@ describe("useTodayChallenge", () => {
     renderHook(() => useTodayChallenge());
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/challenge/today");
+    expect(fetchMock).toHaveBeenCalledWith("/api/challenge/today", { signal: expect.any(AbortSignal) });
   });
 
   it("is ready with the date when the server answers", async () => {
@@ -58,6 +59,7 @@ describe("useTodayChallenge", () => {
     { date: null, seed: 1, modifiers: [] },
     { date: "2026-12-17", modifiers: [] },
     { date: "2026-12-17", seed: "1", modifiers: [] },
+    { date: "2026-12-17", seed: 1.5, modifiers: [] },
     { date: "2026-12-17", seed: 1 },
     { date: "2026-12-17", seed: 1, modifiers: "turbo" },
   ])(
@@ -69,6 +71,22 @@ describe("useTodayChallenge", () => {
       await waitFor(() => expect(result.current.status).toBe("error"));
     },
   );
+
+  it("gives up after 10 seconds and is in the error state when the server does not answer", async () => {
+    // A signal that is already cancelled stands for "the 10 seconds are over"
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.signal?.aborted) throw new DOMException("The operation timed out", "TimeoutError");
+        return new Promise(() => {}); // would never answer
+      }),
+    );
+    const { result } = renderHook(() => useTodayChallenge());
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(timeoutSpy).toHaveBeenCalledWith(10_000);
+  });
 
   it("is in the error state when the server cannot be reached", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));

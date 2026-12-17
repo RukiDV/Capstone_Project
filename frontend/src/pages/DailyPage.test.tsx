@@ -35,7 +35,7 @@ describe("DailyPage", () => {
     renderDaily();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/challenge/today");
+    expect(fetchMock).toHaveBeenCalledWith("/api/challenge/today", { signal: expect.any(AbortSignal) });
   });
 
   it("shows a loading text and no game while the challenge loads", () => {
@@ -45,6 +45,7 @@ describe("DailyPage", () => {
     expect(screen.getByText("Loading today's challenge...")).not.toBeNull();
     expect(screen.getByText("Daily challenge")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+    expect(startMock).not.toHaveBeenCalled(); // no run can begin without the seed
   });
 
   it("shows the game when the challenge is loaded", async () => {
