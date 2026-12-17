@@ -273,6 +273,26 @@ describe("GET /api/leaderboard: the entry of the logged-in player", () => {
     expect(entries.map((entry) => entry.isMe)).toEqual([false]);
   });
 
+  it("marks nobody when the logged-in player was deleted while the session was still active", async () => {
+    const ann = await makePlayer("Ann");
+    const { agent, me } = await loggedInAgent();
+    await addRun(ann, 300);
+    await addRun(me, 200);
+    await User.deleteOne({ _id: me._id });
+
+    const response = await agent.get("/api/leaderboard?mode=free");
+
+    expect(response.status).toBe(200);
+    expect(isMeOf(response.body)).toEqual({ Ann: false });
+  });
+
+  it("tells caches that the answer depends on the login cookie and is private", async () => {
+    const response = await request(app).get("/api/leaderboard?mode=free");
+
+    expect(response.headers["cache-control"]).toBe("private, no-cache");
+    expect(response.headers.vary).toContain("Cookie");
+  });
+
   it("never sends the id of any player", async () => {
     const { agent, me } = await loggedInAgent();
     await addRun(me, 200);
