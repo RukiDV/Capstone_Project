@@ -37,6 +37,21 @@ body {
   background: var(--pv-bg); /* also behind the page frame on a wide screen */
 }
 
+/* The top bar: login on the left, the scanline switch on the right (margin-left: auto pushes it there).
+   A message of the login (PendingScoreNotice) takes its own full-width row below. */
+.app-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 0;
+}
+
+.app-bar .pending-notice {
+  flex: 1 0 100%;
+  order: 3;
+}
+
 /* Buttons and inputs do not take the font of the page by default */
 button,
 input {

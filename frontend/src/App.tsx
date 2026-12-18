@@ -1,5 +1,7 @@
 import { Route, Routes } from "react-router";
 import { AuthBar } from "./components/AuthBar";
+import { CrtEffect } from "./components/CrtEffect";
+import { Logo } from "./components/Logo";
 import { DailyPage } from "./pages/DailyPage";
 import { LobbyPage } from "./pages/LobbyPage";
 import { PlayPage } from "./pages/PlayPage";
@@ -10,8 +12,12 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 function App() {
   return (
     <main>
-      <h1>PixelVault</h1>
-      <AuthBar />
+      {/* The small bar on top: login on the left, the scanline switch on the right. The title below stays the main thing. */}
+      <header className="app-bar">
+        <AuthBar />
+        <CrtEffect />
+      </header>
+      <Logo />
       <Routes>
         <Route path="/" element={<LobbyPage />} />
         <Route path="/play/free" element={<PlayPage mode="free" />} />
