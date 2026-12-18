@@ -1,4 +1,7 @@
-import type { SubmitResult } from "../api/scores";
+import { Link } from "react-router";
+import type { ScoreMode, SubmitResult } from "../api/scores";
+import { formatScore } from "../formatScore";
+import { getResultMessages } from "../resultMessages";
 import "./GameOverScreen.css";
 
 // What the screen shows about saving the score.
@@ -7,23 +10,23 @@ export type SaveState = { status: "idle" } | { status: "saving" } | SubmitResult
 
 interface GameOverScreenProps {
   readonly score: number;
+  readonly mode: ScoreMode;
   readonly saveState: SaveState;
   readonly onRetry: () => void;
 }
 
-export function GameOverScreen({score, saveState, onRetry}: GameOverScreenProps) {
+// The daily board is "today", the free play board has no day
+const RANK_SCOPE: Record<ScoreMode, string> = { daily: "today", free: "all-time" };
+
+export function GameOverScreen({ score, mode, saveState, onRetry }: GameOverScreenProps) {
   return (
     <dialog className="game-over" open aria-label="Game over">
       <h2>Game over</h2>
       <p className="game-over-score">
-        Score: <strong>{score}</strong>
+        Score <strong>{formatScore(score)}</strong>
       </p>
       {saveState.status === "saving" && <output className="game-over-note">Saving your score...</output>}
-      {saveState.status === "saved" && (
-        <output className="game-over-note">
-          Rank: <strong>#{saveState.rank}</strong> · Personal best: <strong>{saveState.personalBest}</strong>
-        </output>
-      )}
+      {saveState.status === "saved" && <SavedResult mode={mode} score={score} result={saveState} />}
       {saveState.status === "not-logged-in" && (
         <output className="game-over-note">Log in to save your score.</output>
       )}
@@ -32,9 +35,41 @@ export function GameOverScreen({score, saveState, onRetry}: GameOverScreenProps)
           Your score could not be saved. Please try again.
         </p>
       )}
-      <button onClick={onRetry} autoFocus>
-        Play again
-      </button>
+      <div className="game-over-buttons">
+        <button onClick={onRetry} autoFocus>
+          Play again
+        </button>
+        <Link className="game-over-link" to="/">
+          Menu
+        </Link>
+        <Link className="game-over-link" to="/leaderboards">
+          Leaderboard
+        </Link>
+      </div>
     </dialog>
+  );
+}
+
+interface SavedResultProps {
+  readonly mode: ScoreMode;
+  readonly score: number;
+  readonly result: Extract<SubmitResult, { status: "saved" }>;
+}
+
+// The two lines of a saved score: the comparison with the best, and the rank
+function SavedResult({ mode, score, result }: SavedResultProps) {
+  const messages = getResultMessages({
+    score,
+    previousBest: result.previousBest,
+    pointsToNextRank: result.pointsToNextRank,
+  });
+
+  return (
+    <output className="game-over-note">
+      <span className="game-over-line">{`Personal best: ${result.personalBest} - ${messages.best}`}</span>
+      <span className="game-over-line game-over-rank">
+        {`Rank #${result.rank} ${RANK_SCOPE[mode]} - ${messages.nextRank}`}
+      </span>
+    </output>
   );
 }

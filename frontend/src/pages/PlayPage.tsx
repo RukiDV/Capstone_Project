@@ -92,7 +92,7 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
       </p>
       <div className="game-area">
         <canvas ref={canvasRef} width={1000} height={1000} />
-        {status === "over" && <GameOverScreen score={score} saveState={saveState} onRetry={handleStart} />}
+        {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} />}
       </div>
       <button onClick={handleStart} disabled={status === "running"}>Start</button>
       <button onClick={handleStop} disabled={status !== "running"}>Stop</button>

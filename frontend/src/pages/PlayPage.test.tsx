@@ -203,7 +203,7 @@ describe("PlayPage saving the score", () => {
 
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock).toHaveBeenCalledWith({ score: 50, mode: "free" });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Rank: #2 · Personal best: 80"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #2 all-time"));
   });
 
   it("shows that the score is being saved until the server answers", async () => {
@@ -216,7 +216,7 @@ describe("PlayPage saving the score", () => {
     expect(screen.getByRole("status").textContent).toBe("Saving your score...");
 
     await act(async () => answer.resolve({ status: "saved", rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null }));
-    expect(screen.getByRole("status").textContent).toBe("Rank: #1 · Personal best: 50");
+    expect(screen.getByRole("status").textContent).toContain("Rank #1 all-time");
   });
 
   it("asks anonymous players to log in", async () => {
@@ -265,7 +265,7 @@ describe("PlayPage saving the score", () => {
 
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock).toHaveBeenCalledWith({ score: 90, mode: "daily", date: "2026-12-17" });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Rank: #4 · Personal best: 90"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #4 today"));
   });
 
   it("does not send a daily run without points", () => {

@@ -1,4 +1,5 @@
-/* Covers the whole canvas (the nearest parent with position: relative) */
+/* Covers the whole canvas (the nearest parent with position: relative).
+   The colours come from styles/tokens.css, the layout follows the result screen of the Figma design. */
 .game-over {
   position: absolute;
   inset: 0; /* top, right, bottom and left all 0 */
@@ -9,16 +10,16 @@
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: 0;
-  border: none;
+  padding: 16px;
+  border: 4px solid var(--pv-accent);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 20px;
   /* Dark and a bit see-through: the frozen game stays visible underneath */
-  background: rgba(20, 26, 51, 0.85);
-  color: #e8ecff;
+  background: color-mix(in srgb, var(--pv-surface) 90%, transparent);
+  color: var(--pv-text);
   /* The pixel font comes with the retro look (#17), until then the fallback is used */
   font-family: "Press Start 2P", ui-monospace, Consolas, monospace;
 }
@@ -26,42 +27,58 @@
 /* index.css sets a color for h2, so it has to be overridden here */
 .game-over h2 {
   margin: 0;
-  color: #ff3da5;
+  color: var(--pv-accent);
   font-size: 28px;
   letter-spacing: 2px;
   text-transform: uppercase;
 }
 
 .game-over-score {
+  margin: 0;
+  color: var(--pv-gold);
   font-size: 18px;
+  text-transform: uppercase;
 }
 
 .game-over-score strong {
-  color: #39ff88;
-  font-size: 32px;
+  font-size: 28px;
 }
 
-/* The line about saving: small, so the score stays the main thing */
+/* The lines about saving and the result: small, so the score stays the main thing */
 .game-over-note {
   font-size: 12px;
   line-height: 1.6;
   text-align: center;
-  max-width: 80%;
+  max-width: 90%;
 }
 
-.game-over-note strong {
-  color: #39ff88;
+/* Each line of the result on its own row */
+.game-over-line {
+  display: block;
+}
+
+.game-over-rank {
+  margin-top: 8px;
+  color: var(--pv-primary);
 }
 
 .game-over-error {
-  color: #ff3da5;
+  color: var(--pv-error);
+}
+
+.game-over-buttons {
+  display: flex;
+  flex-wrap: wrap; /* the buttons go below each other on a narrow canvas */
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 .game-over button {
   padding: 14px 24px;
   border: none;
-  background: #39ff88;
-  color: #141a33;
+  background: var(--pv-primary);
+  color: var(--pv-bg);
   font-family: inherit; /* buttons do not inherit the font by default */
   font-size: 14px;
   text-transform: uppercase;
@@ -69,11 +86,27 @@
 }
 
 .game-over button:hover {
-  background: #e8ecff;
+  background: var(--pv-text);
+}
+
+/* Menu and Leaderboard are links, but look like the smaller buttons of the design */
+.game-over-link {
+  padding: 10px 14px;
+  border: 4px solid var(--pv-border);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 10px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.game-over-link:hover {
+  border-color: var(--pv-primary);
 }
 
 /* Visible focus for keyboard users (the button has autoFocus) */
-.game-over button:focus-visible {
-  outline: 3px solid #e8ecff;
+.game-over button:focus-visible,
+.game-over-link:focus-visible {
+  outline: 3px solid var(--pv-text);
   outline-offset: 3px;
 }
