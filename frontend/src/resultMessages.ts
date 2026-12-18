@@ -1,9 +1,14 @@
+import type { ScoreMode } from "./api/scores";
+
 // The numbers the server sends back after a score was saved (see SubmitResult in api/scores.ts)
 export interface RunResult {
   score: number; // the score of this run
   previousBest: number | null; // the best score before this run, null on the first run
   pointsToNextRank: number | null; // null when the player is already first
 }
+
+// The daily board is "today", the free play board has no day
+export const RANK_SCOPE: Record<ScoreMode, string> = { daily: "today", free: "all-time" };
 
 export interface ResultMessages {
   best: string; // how this run compares with the personal best

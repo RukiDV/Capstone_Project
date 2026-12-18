@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../hooks/useAuth";
+import { PendingScoreNotice } from "./PendingScoreNotice";
 import "./AuthBar.css";
 
 export function AuthBar() {
@@ -34,10 +35,14 @@ export function AuthBar() {
 
   // Logged in: avatar (if there is one), name and a logout button
   return (
-    <div className="auth-bar">
-      {user.avatarUrl && <img src={user.avatarUrl} alt="" width={32} height={32} />}
-      <span>{user.displayName}</span>
-      <button onClick={logout}>Log out</button>
-    </div>
+    <>
+      <div className="auth-bar">
+        {user.avatarUrl && <img src={user.avatarUrl} alt="" width={32} height={32} />}
+        <span>{user.displayName}</span>
+        <button onClick={logout}>Log out</button>
+      </div>
+      {/* Only exists while somebody is logged in: right after the login it sends the score that waited */}
+      <PendingScoreNotice />
+    </>
   );
 }

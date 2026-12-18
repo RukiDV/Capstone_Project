@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { savePendingScore } from "../pendingScore";
 import { AuthBar } from "./AuthBar";
 
 const ann = { id: "1", username: "ann", displayName: "Ann", avatarUrl: "https://a/ann.png" };
@@ -19,6 +20,7 @@ function fakeServer(player: typeof ann | null) {
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/"); // every test starts at the start page
 });
@@ -80,5 +82,36 @@ describe("AuthBar", () => {
 
     expect(alert.textContent).toBe("Login failed. Please try again.");
     expect(window.location.search).toBe(""); // a reload will not show the message again
+  });
+
+  it("sends the score that waited for the login once the player is logged in and shows the result", async () => {
+    const fetchMock = fakeServer(ann);
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === "/api/auth/me") return new Response(JSON.stringify(ann));
+      if (url === "/api/scores") {
+        return new Response(JSON.stringify({ rank: 2, personalBest: 120, previousBest: null, pointsToNextRank: 15 }), { status: 201 });
+      }
+      return new Response(null, { status: 204 });
+    });
+    savePendingScore({ score: 120, mode: "free" });
+    render(<AuthBar />);
+
+    const notice = await screen.findByRole("status");
+
+    expect(notice.textContent).toContain("Your score 120 was saved.");
+    expect(notice.textContent).toContain("Rank #2 all-time - 15 to next rank");
+    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/scores")).toHaveLength(1);
+    expect(sessionStorage.getItem("pixelvault.pendingScore")).toBeNull();
+  });
+
+  it("sends no score to a visitor who is not logged in and keeps the waiting score", async () => {
+    const fetchMock = fakeServer(null);
+    savePendingScore({ score: 120, mode: "free" });
+    render(<AuthBar />);
+
+    await screen.findByRole("link", { name: "Log in with GitHub" });
+
+    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/scores")).toHaveLength(0);
+    expect(sessionStorage.getItem("pixelvault.pendingScore")).not.toBeNull();
   });
 });
