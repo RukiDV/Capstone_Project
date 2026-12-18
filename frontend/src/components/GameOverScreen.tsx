@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { ScoreMode, SubmitResult } from "../api/scores";
 import { formatScore } from "../formatScore";
-import { getResultMessages } from "../resultMessages";
+import { getResultMessages, RANK_SCOPE } from "../resultMessages";
 import "./GameOverScreen.css";
 
 // What the screen shows about saving the score.
@@ -16,9 +16,6 @@ interface GameOverScreenProps {
   readonly onRetrySave: () => void; // "Retry saving": the same score is sent again
 }
 
-// The daily board is "today", the free play board has no day
-const RANK_SCOPE: Record<ScoreMode, string> = { daily: "today", free: "all-time" };
-
 export function GameOverScreen({ score, mode, saveState, onRetry, onRetrySave }: GameOverScreenProps) {
   return (
     <dialog className="game-over" open aria-label="Game over">
@@ -29,7 +26,14 @@ export function GameOverScreen({ score, mode, saveState, onRetry, onRetrySave }:
       {saveState.status === "saving" && <output className="game-over-note">Saving your score...</output>}
       {saveState.status === "saved" && <SavedResult mode={mode} score={score} result={saveState} />}
       {saveState.status === "not-logged-in" && (
-        <output className="game-over-note">Log in to save your score.</output>
+        <>
+          <output className="game-over-note">Log in to save your score.</output>
+          {/* A normal link, not a router Link: the browser has to leave our page and go to GitHub.
+              The score waits in the browser (pendingScore.ts) and is sent after the login. */}
+          <a className="game-over-link" href="/api/auth/github">
+            Log in with GitHub
+          </a>
+        </>
       )}
       {saveState.status === "failed" && (
         <>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { submitScore } from "../api/scores";
-import type { ScoreMode } from "../api/scores";
+import type { ScoreMode, ScoreRequest } from "../api/scores";
 import { createRunSeed } from "../engine/runSeed";
+import { savePendingScore } from "../pendingScore";
 import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
@@ -44,12 +45,15 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
 
     setSaveState({ status: "saving" });
     // A daily score belongs to the day of its challenge, so the date goes with it
-    const result = await submitScore(
-      challenge
-        ? { score: finalScore, mode: "daily", date: challenge.date }
-        : { score: finalScore, mode: "free" },
-    );
-    if (runCount.current === run) setSaveState(result);
+    const request: ScoreRequest = challenge
+      ? { score: finalScore, mode: "daily", date: challenge.date }
+      : { score: finalScore, mode: "free" };
+    const result = await submitScore(request);
+    if (runCount.current !== run) return; // a newer run is on the screen, this answer is old
+
+    // Nobody is logged in: the score waits in the browser and is sent after the login (PendingScoreNotice)
+    if (result.status === "not-logged-in") savePendingScore(request);
+    setSaveState(result);
   }
 
   // "Retry saving": the same score of the same run is sent again, so the run is not lost

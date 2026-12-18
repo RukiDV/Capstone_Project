@@ -127,4 +127,21 @@ describe("GameOverScreen", () => {
 
     expect(screen.queryByRole("button", { name: "Retry saving" })).toBeNull();
   });
+
+  it("offers the GitHub login next to the message when nobody is logged in", () => {
+    renderScreen({ status: "not-logged-in" });
+
+    expect(screen.getByRole("link", { name: "Log in with GitHub" }).getAttribute("href")).toBe("/api/auth/github");
+  });
+
+  it.each([
+    { status: "idle" },
+    { status: "saving" },
+    { status: "failed" },
+    { status: "saved", rank: 7, personalBest: 180, previousBest: 180, pointsToNextRank: 40 },
+  ] as const)("does not offer the login when the state is $status", (state) => {
+    renderScreen(state);
+
+    expect(screen.queryByRole("link", { name: "Log in with GitHub" })).toBeNull();
+  });
 });
