@@ -5,6 +5,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// What the server answers for a saved score
+const fullAnswer = { rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null };
+
 function stubFetch(response: Response | Error) {
   const fetchMock = vi.fn(async () => {
     if (response instanceof Error) throw response;
@@ -16,7 +19,7 @@ function stubFetch(response: Response | Error) {
 
 describe("submitScore", () => {
   it("sends the score as JSON with a POST to /api/scores", async () => {
-    const fetchMock = stubFetch(new Response(JSON.stringify({ rank: 1, personalBest: 50 }), { status: 201 }));
+    const fetchMock = stubFetch(new Response(JSON.stringify(fullAnswer), { status: 201 }));
 
     await submitScore({ score: 50, mode: "free" });
 
@@ -29,7 +32,7 @@ describe("submitScore", () => {
   });
 
   it("sends the date of a daily run", async () => {
-    const fetchMock = stubFetch(new Response(JSON.stringify({ rank: 1, personalBest: 50 }), { status: 201 }));
+    const fetchMock = stubFetch(new Response(JSON.stringify(fullAnswer), { status: 201 }));
 
     await submitScore({ score: 50, mode: "daily", date: "2026-12-17" });
 
@@ -37,10 +40,27 @@ describe("submitScore", () => {
     expect(JSON.parse(String(options.body))).toEqual({ score: 50, mode: "daily", date: "2026-12-17" });
   });
 
-  it("is saved with rank and personal best when the server answers 201", async () => {
-    stubFetch(new Response(JSON.stringify({ score: 50, mode: "free", rank: 3, personalBest: 80 }), { status: 201 }));
+  it("is saved with rank, personal best and both distances when the server answers 201", async () => {
+    stubFetch(
+      new Response(
+        JSON.stringify({ score: 50, mode: "free", rank: 3, personalBest: 80, previousBest: 80, pointsToNextRank: 40 }),
+        { status: 201 },
+      ),
+    );
 
-    expect(await submitScore({ score: 50, mode: "free" })).toEqual({ status: "saved", rank: 3, personalBest: 80 });
+    expect(await submitScore({ score: 50, mode: "free" })).toEqual({
+      status: "saved",
+      rank: 3,
+      personalBest: 80,
+      previousBest: 80,
+      pointsToNextRank: 40,
+    });
+  });
+
+  it("accepts null for the previous best and for the points to the next rank", async () => {
+    stubFetch(new Response(JSON.stringify(fullAnswer), { status: 201 }));
+
+    expect(await submitScore({ score: 50, mode: "free" })).toEqual({ status: "saved", ...fullAnswer });
   });
 
   it("is not-logged-in when the server answers 401", async () => {
@@ -56,7 +76,7 @@ describe("submitScore", () => {
   });
 
   it("failed on an error status, even if the answer looks like a saved score", async () => {
-    stubFetch(new Response(JSON.stringify({ rank: 1, personalBest: 50 }), { status: 500 }));
+    stubFetch(new Response(JSON.stringify(fullAnswer), { status: 500 }));
 
     expect(await submitScore({ score: 50, mode: "free" })).toEqual({ status: "failed" });
   });
@@ -67,14 +87,21 @@ describe("submitScore", () => {
     expect(await submitScore({ score: 50, mode: "free" })).toEqual({ status: "failed" });
   });
 
-  it.each([{}, { rank: "1", personalBest: 50 }, { rank: 1 }])(
-    "failed when the answer has no rank and personal best as numbers: %j",
-    async (body) => {
-      stubFetch(new Response(JSON.stringify(body), { status: 201 }));
+  it.each([
+    {},
+    { ...fullAnswer, rank: "1" },
+    { ...fullAnswer, personalBest: undefined },
+    { ...fullAnswer, previousBest: undefined },
+    { ...fullAnswer, previousBest: "50" },
+    { ...fullAnswer, previousBest: 50.5 },
+    { ...fullAnswer, pointsToNextRank: undefined },
+    { ...fullAnswer, pointsToNextRank: "40" },
+    { ...fullAnswer, pointsToNextRank: 1.5 },
+  ])("failed when the answer has a missing or wrong field: %j", async (body) => {
+    stubFetch(new Response(JSON.stringify(body), { status: 201 }));
 
-      expect(await submitScore({ score: 50, mode: "free" })).toEqual({ status: "failed" });
-    },
-  );
+    expect(await submitScore({ score: 50, mode: "free" })).toEqual({ status: "failed" });
+  });
 
   it("failed when the answer is not JSON", async () => {
     stubFetch(new Response("<html>oops</html>", { status: 201 }));

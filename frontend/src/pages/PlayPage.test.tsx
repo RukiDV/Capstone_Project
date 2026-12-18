@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameOptions } from "../engine/game";
 import type { ReadyChallenge } from "../hooks/useTodayChallenge";
+import { takePendingScore } from "../pendingScore";
 import { PlayPage } from "./PlayPage";
 
 // The real game needs a canvas and a game loop. Here it is replaced by a fake
@@ -25,9 +26,10 @@ const { submitMock } = vi.hoisted(() => ({ submitMock: vi.fn() }));
 vi.mock("../api/scores", () => ({ submitScore: submitMock }));
 
 beforeEach(() => {
+  sessionStorage.clear();
   let next = 1000;
   seedMock.mockImplementation(() => next++);
-  submitMock.mockResolvedValue({ status: "saved", rank: 1, personalBest: 50 });
+  submitMock.mockResolvedValue({ status: "saved", rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null });
 });
 afterEach(() => {
   cleanup();
@@ -195,7 +197,7 @@ function renderMode(mode: "free" | "daily") {
 
 describe("PlayPage saving the score", () => {
   it("sends the score of a free play run and shows the personal best", async () => {
-    submitMock.mockResolvedValue({ status: "saved", rank: 2, personalBest: 80 });
+    submitMock.mockResolvedValue({ status: "saved", rank: 2, personalBest: 80, previousBest: null, pointsToNextRank: null });
     renderMode("free");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
@@ -203,11 +205,11 @@ describe("PlayPage saving the score", () => {
 
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock).toHaveBeenCalledWith({ score: 50, mode: "free" });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Rank: #2 · Personal best: 80"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #2 all-time"));
   });
 
   it("shows that the score is being saved until the server answers", async () => {
-    const answer = deferred<{ status: "saved"; rank: number; personalBest: number }>();
+    const answer = deferred<{ status: "saved"; rank: number; personalBest: number; previousBest: null; pointsToNextRank: null }>();
     submitMock.mockReturnValue(answer.promise);
     renderMode("free");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
@@ -215,8 +217,8 @@ describe("PlayPage saving the score", () => {
     act(() => lastOptions().onGameOver(50));
     expect(screen.getByRole("status").textContent).toBe("Saving your score...");
 
-    await act(async () => answer.resolve({ status: "saved", rank: 1, personalBest: 50 }));
-    expect(screen.getByRole("status").textContent).toBe("Rank: #1 · Personal best: 50");
+    await act(async () => answer.resolve({ status: "saved", rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null }));
+    expect(screen.getByRole("status").textContent).toContain("Rank #1 all-time");
   });
 
   it("asks anonymous players to log in", async () => {
@@ -257,7 +259,7 @@ describe("PlayPage saving the score", () => {
   });
 
   it("sends the score of a daily run with the date of the challenge and shows the rank", async () => {
-    submitMock.mockResolvedValue({ status: "saved", rank: 4, personalBest: 90 });
+    submitMock.mockResolvedValue({ status: "saved", rank: 4, personalBest: 90, previousBest: null, pointsToNextRank: null });
     renderMode("daily");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
@@ -265,7 +267,7 @@ describe("PlayPage saving the score", () => {
 
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock).toHaveBeenCalledWith({ score: 90, mode: "daily", date: "2026-12-17" });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Rank: #4 · Personal best: 90"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #4 today"));
   });
 
   it("does not send a daily run without points", () => {
@@ -317,18 +319,149 @@ describe("PlayPage saving the score", () => {
   });
 
   it("ignores a late answer of an old run", async () => {
-    const oldAnswer = deferred<{ status: "saved"; rank: number; personalBest: number }>();
+    const oldAnswer = deferred<{ status: "saved"; rank: number; personalBest: number; previousBest: null; pointsToNextRank: null }>();
     submitMock.mockReturnValue(oldAnswer.promise);
     renderMode("free");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     act(() => lastOptions().onGameOver(50));
     fireEvent.click(screen.getByRole("button", { name: "Play again" })); // new run, old answer still open
 
-    await act(async () => oldAnswer.resolve({ status: "saved", rank: 1, personalBest: 999 }));
+    await act(async () => oldAnswer.resolve({ status: "saved", rank: 1, personalBest: 999, previousBest: null, pointsToNextRank: null }));
     act(() => lastOptions().onGameOver(0));
 
     await waitFor(() => expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull());
     expect(screen.queryByText("999")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("sends the same score of a free run again with Retry saving and then shows the result", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("alert");
+    submitMock.mockResolvedValueOnce({ status: "saved", rank: 2, personalBest: 50, previousBest: null, pointsToNextRank: 10 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(screen.getByRole("status").textContent).toBe("Saving your score...");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #2 all-time"));
+    expect(submitMock).toHaveBeenCalledTimes(2);
+    expect(submitMock).toHaveBeenNthCalledWith(1, { score: 50, mode: "free" });
+    expect(submitMock).toHaveBeenNthCalledWith(2, { score: 50, mode: "free" });
+    expect(screen.queryByRole("button", { name: "Retry saving" })).toBeNull();
+    expect(startMock).toHaveBeenCalledTimes(1); // no new run was started
+  });
+
+  it("sends the same daily score with the same date again with Retry saving", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" });
+    renderMode("daily");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(90));
+    await screen.findByRole("alert");
+    submitMock.mockResolvedValueOnce({ status: "saved", rank: 4, personalBest: 90, previousBest: null, pointsToNextRank: 5 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #4 today"));
+    expect(submitMock).toHaveBeenNthCalledWith(2, { score: 90, mode: "daily", date: "2026-12-17" });
+  });
+
+  it("shows the error and the button again when the retry fails too", async () => {
+    submitMock.mockResolvedValue({ status: "failed" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(await screen.findByRole("alert")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Retry saving" })).not.toBeNull();
+    expect(submitMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores the answer of a retry when a new run was started meanwhile", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("alert");
+    const retryAnswer = deferred<{ status: "saved"; rank: number; personalBest: number; previousBest: null; pointsToNextRank: null }>();
+    submitMock.mockReturnValueOnce(retryAnswer.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+
+    await act(async () => retryAnswer.resolve({ status: "saved", rank: 1, personalBest: 999, previousBest: null, pointsToNextRank: null }));
+    act(() => lastOptions().onGameOver(0));
+
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull());
+    expect(screen.queryByText(/999/)).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps the score of an anonymous free run for the login", async () => {
+    submitMock.mockResolvedValue({ status: "not-logged-in" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(50));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Log in to save your score."));
+    expect(takePendingScore()).toEqual({ score: 50, mode: "free" });
+  });
+
+  it("keeps the score and the date of an anonymous daily run for the login", async () => {
+    submitMock.mockResolvedValue({ status: "not-logged-in" });
+    renderMode("daily");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(90));
+
+    await waitFor(() => expect(screen.getByRole("status")).not.toBeNull());
+    expect(takePendingScore()).toEqual({ score: 90, mode: "daily", date: "2026-12-17" });
+  });
+
+  it("keeps only the latest anonymous score", async () => {
+    submitMock.mockResolvedValue({ status: "not-logged-in" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+
+    act(() => lastOptions().onGameOver(20));
+
+    await waitFor(() => expect(screen.getByRole("status")).not.toBeNull());
+    expect(takePendingScore()).toEqual({ score: 20, mode: "free" });
+  });
+
+  it.each([
+    { status: "saved", rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null },
+    { status: "failed" },
+  ])("keeps nothing for the login when the answer is %j", async (answer) => {
+    submitMock.mockResolvedValue(answer);
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(50));
+
+    await waitFor(() => expect(submitMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("dialog")).not.toBeNull());
+    expect(takePendingScore()).toBeNull();
+  });
+
+  it("still keeps the score when the late 401 of an old run arrives after Play again", async () => {
+    const oldAnswer = deferred<{ status: "not-logged-in" }>();
+    submitMock.mockReturnValue(oldAnswer.promise);
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    fireEvent.click(screen.getByRole("button", { name: "Play again" })); // new run, old answer still open
+
+    await act(async () => oldAnswer.resolve({ status: "not-logged-in" }));
+
+    expect(takePendingScore()).toEqual({ score: 50, mode: "free" });
   });
 });

@@ -1,3 +1,4 @@
+import { formatScore } from "../formatScore";
 import type { LeaderboardEntry } from "../hooks/useLeaderboard";
 import "./LeaderboardTable.css";
 
@@ -5,11 +6,6 @@ interface LeaderboardTableProps {
   // The name of the board, read out by screen readers (the visible heading is on the page)
   readonly label: string;
   readonly entries: readonly LeaderboardEntry[];
-}
-
-// Scores look like on an arcade machine: 540 becomes 000540
-function formatScore(score: number): string {
-  return String(score).padStart(6, "0");
 }
 
 export function LeaderboardTable({ label, entries }: LeaderboardTableProps) {

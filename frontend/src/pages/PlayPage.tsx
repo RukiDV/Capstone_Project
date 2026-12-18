@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { submitScore } from "../api/scores";
-import type { ScoreMode } from "../api/scores";
+import type { ScoreMode, ScoreRequest } from "../api/scores";
 import { createRunSeed } from "../engine/runSeed";
+import { savePendingScore } from "../pendingScore";
 import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
@@ -44,12 +45,20 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
 
     setSaveState({ status: "saving" });
     // A daily score belongs to the day of its challenge, so the date goes with it
-    const result = await submitScore(
-      challenge
-        ? { score: finalScore, mode: "daily", date: challenge.date }
-        : { score: finalScore, mode: "free" },
-    );
-    if (runCount.current === run) setSaveState(result);
+    const request: ScoreRequest = challenge
+      ? { score: finalScore, mode: "daily", date: challenge.date }
+      : { score: finalScore, mode: "free" };
+    const result = await submitScore(request);
+    // Nobody is logged in: the score waits in the browser and is sent after the login (PendingScoreNotice).
+    // Also for a late answer of an older run: that score is not lost (a newer one may replace it later).
+    if (result.status === "not-logged-in") savePendingScore(request);
+    if (runCount.current !== run) return; // a newer run is on the screen, this answer is old
+    setSaveState(result);
+  }
+
+  // "Retry saving": the same score of the same run is sent again, so the run is not lost
+  function handleRetrySave() {
+    void saveScore(score, runCount.current);
   }
 
   function handleStart() {
@@ -92,7 +101,7 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
       </p>
       <div className="game-area">
         <canvas ref={canvasRef} width={1000} height={1000} />
-        {status === "over" && <GameOverScreen score={score} saveState={saveState} onRetry={handleStart} />}
+        {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
       </div>
       <button onClick={handleStart} disabled={status === "running"}>Start</button>
       <button onClick={handleStop} disabled={status !== "running"}>Stop</button>

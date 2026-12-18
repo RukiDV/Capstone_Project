@@ -1,0 +1,35 @@
+/* The message after the login, colours from styles/tokens.css */
+.pending-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 auto 16px;
+  padding: 10px 16px;
+  border: 4px solid var(--pv-primary);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+}
+
+.pending-notice--error {
+  border-color: var(--pv-error);
+}
+
+.pending-notice button {
+  padding: 4px 12px;
+  border: 4px solid var(--pv-border);
+  background: transparent;
+  color: var(--pv-text);
+  cursor: pointer;
+}
+
+.pending-notice button:focus-visible {
+  outline: 3px solid var(--pv-text);
+  outline-offset: 2px;
+}
+
+.pending-notice-line {
+  display: block;
+  text-align: center;
+}
