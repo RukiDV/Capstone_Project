@@ -1,0 +1,30 @@
+/* A layer over the whole window. pointer-events: none lets every click go through it to the page below. */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background:
+    /* a dark vignette: the corners are a little darker, like a curved screen */
+    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 35%) 100%),
+    /* one dark line of 1px in every 3px */
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 22%) 0 1px, transparent 1px 3px);
+}
+
+.crt-toggle {
+  margin-left: auto; /* to the right end of the top bar */
+  padding: 4px 12px;
+  border: 4px solid var(--pv-border);
+  background: var(--pv-surface);
+  color: var(--pv-muted);
+  cursor: pointer;
+}
+
+.crt-toggle:hover {
+  color: var(--pv-text);
+}
+
+.crt-toggle:focus-visible {
+  outline: 3px solid var(--pv-text);
+  outline-offset: 2px;
+}
