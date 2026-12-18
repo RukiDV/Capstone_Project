@@ -6,8 +6,27 @@ import { getResultMessages, RANK_SCOPE } from "../resultMessages";
 import "./PendingScoreNotice.css";
 
 type Notice =
+  | { status: "sending" }
   | { status: "saved"; request: ScoreRequest; result: Extract<SubmitResult, { status: "saved" }> }
-  | { status: "failed" };
+  | { status: "failed"; request: ScoreRequest; reason: "error" | "login" | "old-day" };
+
+const FAILED_TEXT = {
+  error: "We could not save your score from before the login.",
+  login: "Your login expired. Please log in again.",
+  "old-day": "Your daily score is from a day that is over and can't be counted.",
+} as const;
+
+// The server accepts a daily score only for today (UTC), so an older one needs no request
+function isFromPastDay(request: ScoreRequest): boolean {
+  return request.mode === "daily" && request.date !== new Date().toISOString().slice(0, 10);
+}
+
+async function sendScore(request: ScoreRequest): Promise<Notice> {
+  if (isFromPastDay(request)) return { status: "failed", request, reason: "old-day" };
+  const result = await submitScore(request);
+  if (result.status === "saved") return { status: "saved", request, result };
+  return { status: "failed", request, reason: result.status === "not-logged-in" ? "login" : "error" };
+}
 
 // Sends the score that waited for the login and tells the player what happened.
 // It is shown only for a logged-in player (see AuthBar), so it runs right after the login.
@@ -19,17 +38,23 @@ export function PendingScoreNotice() {
     const request = takePendingScore();
     if (!request) return;
 
-    void submitScore(request).then((result) => {
-      setNotice(result.status === "saved" ? { status: "saved", request, result } : { status: "failed" });
-    });
+    void sendScore(request).then(setNotice);
   }, []);
 
   if (!notice) return null;
 
+  if (notice.status === "sending") return <output className="pending-notice">Saving your score...</output>;
+
   if (notice.status === "failed") {
+    const { request, reason } = notice;
+    const retry = () => {
+      setNotice({ status: "sending" });
+      void sendScore(request).then(setNotice);
+    };
     return (
       <div className="pending-notice pending-notice--error" role="alert">
-        <span>We could not save your score from before the login.</span>
+        <span>{FAILED_TEXT[reason]}</span>
+        {reason === "error" && <button onClick={retry}>Retry saving</button>}
         <button onClick={() => setNotice(null)}>Close</button>
       </div>
     );

@@ -452,7 +452,7 @@ describe("PlayPage saving the score", () => {
     expect(takePendingScore()).toBeNull();
   });
 
-  it("does not keep a late anonymous answer of an old run", async () => {
+  it("still keeps the score when the late 401 of an old run arrives after Play again", async () => {
     const oldAnswer = deferred<{ status: "not-logged-in" }>();
     submitMock.mockReturnValue(oldAnswer.promise);
     renderMode("free");
@@ -462,6 +462,6 @@ describe("PlayPage saving the score", () => {
 
     await act(async () => oldAnswer.resolve({ status: "not-logged-in" }));
 
-    expect(takePendingScore()).toBeNull();
+    expect(takePendingScore()).toEqual({ score: 50, mode: "free" });
   });
 });

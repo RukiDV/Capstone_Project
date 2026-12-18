@@ -49,10 +49,10 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
       ? { score: finalScore, mode: "daily", date: challenge.date }
       : { score: finalScore, mode: "free" };
     const result = await submitScore(request);
-    if (runCount.current !== run) return; // a newer run is on the screen, this answer is old
-
-    // Nobody is logged in: the score waits in the browser and is sent after the login (PendingScoreNotice)
+    // Nobody is logged in: the score waits in the browser and is sent after the login (PendingScoreNotice).
+    // Also for a late answer of an older run: that score is not lost (a newer one may replace it later).
     if (result.status === "not-logged-in") savePendingScore(request);
+    if (runCount.current !== run) return; // a newer run is on the screen, this answer is old
     setSaveState(result);
   }
 

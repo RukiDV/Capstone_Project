@@ -16,6 +16,7 @@ afterEach(() => {
   submitMock.mockReset();
 });
 
+const today = new Date().toISOString().slice(0, 10);
 const saved = { status: "saved", rank: 3, personalBest: 120, previousBest: null, pointsToNextRank: 40 } as const;
 
 describe("PendingScoreNotice", () => {
@@ -52,12 +53,12 @@ describe("PendingScoreNotice", () => {
 
   it("sends a daily score with its date and says today", async () => {
     submitMock.mockResolvedValue(saved);
-    savePendingScore({ score: 90, mode: "daily", date: "2026-12-18" });
+    savePendingScore({ score: 90, mode: "daily", date: today });
 
     render(<PendingScoreNotice />);
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #3 today"));
-    expect(submitMock).toHaveBeenCalledWith({ score: 90, mode: "daily", date: "2026-12-18" });
+    expect(submitMock).toHaveBeenCalledWith({ score: 90, mode: "daily", date: today });
   });
 
   it("sends the score only once in StrictMode, which runs effects twice, and still shows the message", async () => {
@@ -74,18 +75,50 @@ describe("PendingScoreNotice", () => {
     expect(submitMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([{ status: "failed" }, { status: "not-logged-in" }] as const)(
-    "tells the player when the score could not be saved (%j) and does not keep it",
-    async (answer) => {
-      submitMock.mockResolvedValue(answer);
-      savePendingScore({ score: 120, mode: "free" });
+  it("offers Retry saving after a failed send and shows the result when the retry works", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" }).mockResolvedValueOnce(saved);
+    savePendingScore({ score: 120, mode: "free" });
+    render(<PendingScoreNotice />);
 
-      render(<PendingScoreNotice />);
+    expect((await screen.findByRole("alert")).textContent).toContain("We could not save your score from before the login.");
+    expect(takePendingScore()).toBeNull(); // the request is kept in the notice, not in the storage
 
-      expect((await screen.findByRole("alert")).textContent).toContain("We could not save your score from before the login.");
-      expect(takePendingScore()).toBeNull();
-    },
-  );
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(await screen.findByText("Rank #3 all-time - 40 to next rank")).toBeTruthy();
+    expect(submitMock).toHaveBeenCalledTimes(2);
+    expect(submitMock).toHaveBeenLastCalledWith({ score: 120, mode: "free" });
+  });
+
+  it("can fail again on the retry and still offers Retry saving", async () => {
+    submitMock.mockResolvedValue({ status: "failed" });
+    savePendingScore({ score: 120, mode: "free" });
+    render(<PendingScoreNotice />);
+    fireEvent.click(await screen.findByRole("button", { name: "Retry saving" }));
+
+    expect(await screen.findByRole("button", { name: "Retry saving" })).toBeTruthy();
+    expect(submitMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("says that the login expired and offers no retry", async () => {
+    submitMock.mockResolvedValue({ status: "not-logged-in" });
+    savePendingScore({ score: 120, mode: "free" });
+
+    render(<PendingScoreNotice />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Your login expired. Please log in again.");
+    expect(screen.queryByRole("button", { name: "Retry saving" })).toBeNull();
+  });
+
+  it("does not send a daily score of a past day and says why", async () => {
+    savePendingScore({ score: 90, mode: "daily", date: "2020-01-01" });
+
+    render(<PendingScoreNotice />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("from a day that is over");
+    expect(submitMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Retry saving" })).toBeNull();
+  });
 
   it("ignores a broken value in the storage", () => {
     sessionStorage.setItem("pixelvault.pendingScore", "{broken");
