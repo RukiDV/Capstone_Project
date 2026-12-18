@@ -41,7 +41,7 @@ describe("GameOverScreen", () => {
   });
 
   it("shows the rank and the personal best when the score is saved", () => {
-    renderScreen({ status: "saved", rank: 3, personalBest: 180 });
+    renderScreen({ status: "saved", rank: 3, personalBest: 180, previousBest: null, pointsToNextRank: null });
 
     expect(screen.getByRole("status").textContent).toBe("Rank: #3 · Personal best: 180");
   });

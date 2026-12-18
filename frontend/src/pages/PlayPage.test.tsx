@@ -27,7 +27,7 @@ vi.mock("../api/scores", () => ({ submitScore: submitMock }));
 beforeEach(() => {
   let next = 1000;
   seedMock.mockImplementation(() => next++);
-  submitMock.mockResolvedValue({ status: "saved", rank: 1, personalBest: 50 });
+  submitMock.mockResolvedValue({ status: "saved", rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null });
 });
 afterEach(() => {
   cleanup();
@@ -195,7 +195,7 @@ function renderMode(mode: "free" | "daily") {
 
 describe("PlayPage saving the score", () => {
   it("sends the score of a free play run and shows the personal best", async () => {
-    submitMock.mockResolvedValue({ status: "saved", rank: 2, personalBest: 80 });
+    submitMock.mockResolvedValue({ status: "saved", rank: 2, personalBest: 80, previousBest: null, pointsToNextRank: null });
     renderMode("free");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
@@ -207,7 +207,7 @@ describe("PlayPage saving the score", () => {
   });
 
   it("shows that the score is being saved until the server answers", async () => {
-    const answer = deferred<{ status: "saved"; rank: number; personalBest: number }>();
+    const answer = deferred<{ status: "saved"; rank: number; personalBest: number; previousBest: null; pointsToNextRank: null }>();
     submitMock.mockReturnValue(answer.promise);
     renderMode("free");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
@@ -215,7 +215,7 @@ describe("PlayPage saving the score", () => {
     act(() => lastOptions().onGameOver(50));
     expect(screen.getByRole("status").textContent).toBe("Saving your score...");
 
-    await act(async () => answer.resolve({ status: "saved", rank: 1, personalBest: 50 }));
+    await act(async () => answer.resolve({ status: "saved", rank: 1, personalBest: 50, previousBest: null, pointsToNextRank: null }));
     expect(screen.getByRole("status").textContent).toBe("Rank: #1 · Personal best: 50");
   });
 
@@ -257,7 +257,7 @@ describe("PlayPage saving the score", () => {
   });
 
   it("sends the score of a daily run with the date of the challenge and shows the rank", async () => {
-    submitMock.mockResolvedValue({ status: "saved", rank: 4, personalBest: 90 });
+    submitMock.mockResolvedValue({ status: "saved", rank: 4, personalBest: 90, previousBest: null, pointsToNextRank: null });
     renderMode("daily");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
@@ -317,14 +317,14 @@ describe("PlayPage saving the score", () => {
   });
 
   it("ignores a late answer of an old run", async () => {
-    const oldAnswer = deferred<{ status: "saved"; rank: number; personalBest: number }>();
+    const oldAnswer = deferred<{ status: "saved"; rank: number; personalBest: number; previousBest: null; pointsToNextRank: null }>();
     submitMock.mockReturnValue(oldAnswer.promise);
     renderMode("free");
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     act(() => lastOptions().onGameOver(50));
     fireEvent.click(screen.getByRole("button", { name: "Play again" })); // new run, old answer still open
 
-    await act(async () => oldAnswer.resolve({ status: "saved", rank: 1, personalBest: 999 }));
+    await act(async () => oldAnswer.resolve({ status: "saved", rank: 1, personalBest: 999, previousBest: null, pointsToNextRank: null }));
     act(() => lastOptions().onGameOver(0));
 
     await waitFor(() => expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull());
