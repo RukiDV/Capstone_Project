@@ -10,8 +10,6 @@
   font-family: "VT323", ui-monospace, Consolas, monospace;
   font-size: 22px;
   text-align: left;
-  /* Fixed column widths: a long name wraps in its cell instead of making the table wider than the panel */
-  table-layout: fixed;
 }
 
 /* Visually hidden, but still there for screen readers */
@@ -25,19 +23,21 @@
 }
 
 .leaderboard-table td {
-  padding: 14px 16px;
+  padding: 14px 12px;
   /* A transparent frame in every row, so the gold frame of "my" row does not move the text */
   border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
 }
 
+/* Rank and score are only as wide as their content (width: 1% + nowrap), the name gets all the rest */
 .leaderboard-name {
-  /* GitHub names can have 39 characters without a space */
+  /* A name only breaks when it really does not fit, e.g. 39 characters without a space on a phone */
   overflow-wrap: anywhere;
 }
 
 .leaderboard-rank {
-  width: 6ch;
+  width: 1%;
+  white-space: nowrap;
   color: var(--pv-muted);
   font-size: 16px;
 }
@@ -48,7 +48,8 @@
 }
 
 .leaderboard-score {
-  width: 9ch;
+  width: 1%;
+  white-space: nowrap;
   color: var(--pv-primary);
   font-size: 16px;
   text-align: right;
@@ -58,6 +59,8 @@
 
 .leaderboard-you {
   margin-left: 12px;
+  white-space: nowrap; /* "<- you" stays together */
+  display: inline-block;
   color: var(--pv-gold);
 }
 
