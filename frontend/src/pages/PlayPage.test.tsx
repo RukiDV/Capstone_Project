@@ -331,4 +331,71 @@ describe("PlayPage saving the score", () => {
     expect(screen.queryByText("999")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("sends the same score of a free run again with Retry saving and then shows the result", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("alert");
+    submitMock.mockResolvedValueOnce({ status: "saved", rank: 2, personalBest: 50, previousBest: null, pointsToNextRank: 10 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(screen.getByRole("status").textContent).toBe("Saving your score...");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #2 all-time"));
+    expect(submitMock).toHaveBeenCalledTimes(2);
+    expect(submitMock).toHaveBeenNthCalledWith(1, { score: 50, mode: "free" });
+    expect(submitMock).toHaveBeenNthCalledWith(2, { score: 50, mode: "free" });
+    expect(screen.queryByRole("button", { name: "Retry saving" })).toBeNull();
+    expect(startMock).toHaveBeenCalledTimes(1); // no new run was started
+  });
+
+  it("sends the same daily score with the same date again with Retry saving", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" });
+    renderMode("daily");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(90));
+    await screen.findByRole("alert");
+    submitMock.mockResolvedValueOnce({ status: "saved", rank: 4, personalBest: 90, previousBest: null, pointsToNextRank: 5 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #4 today"));
+    expect(submitMock).toHaveBeenNthCalledWith(2, { score: 90, mode: "daily", date: "2026-12-17" });
+  });
+
+  it("shows the error and the button again when the retry fails too", async () => {
+    submitMock.mockResolvedValue({ status: "failed" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(await screen.findByRole("alert")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Retry saving" })).not.toBeNull();
+    expect(submitMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores the answer of a retry when a new run was started meanwhile", async () => {
+    submitMock.mockResolvedValueOnce({ status: "failed" });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => lastOptions().onGameOver(50));
+    await screen.findByRole("alert");
+    const retryAnswer = deferred<{ status: "saved"; rank: number; personalBest: number; previousBest: null; pointsToNextRank: null }>();
+    submitMock.mockReturnValueOnce(retryAnswer.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+
+    await act(async () => retryAnswer.resolve({ status: "saved", rank: 1, personalBest: 999, previousBest: null, pointsToNextRank: null }));
+    act(() => lastOptions().onGameOver(0));
+
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull());
+    expect(screen.queryByText(/999/)).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

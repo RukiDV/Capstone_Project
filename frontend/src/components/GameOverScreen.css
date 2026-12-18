@@ -85,6 +85,20 @@
   cursor: pointer;
 }
 
+/* "Retry saving" is a second choice next to "Play again": outlined instead of filled */
+.game-over .game-over-retry-save {
+  padding: 10px 16px;
+  border: 4px solid var(--pv-accent);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+}
+
+.game-over .game-over-retry-save:hover {
+  background: var(--pv-accent);
+  color: var(--pv-bg);
+}
+
 .game-over button:hover {
   background: var(--pv-text);
 }

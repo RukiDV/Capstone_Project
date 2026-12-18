@@ -7,10 +7,10 @@ import type { SaveState } from "./GameOverScreen";
 
 afterEach(cleanup);
 
-function renderScreen(saveState: SaveState, onRetry = () => {}, mode: "free" | "daily" = "free") {
+function renderScreen(saveState: SaveState, onRetry = () => {}, mode: "free" | "daily" = "free", onRetrySave = () => {}) {
   render(
     <MemoryRouter>
-      <GameOverScreen score={120} mode={mode} saveState={saveState} onRetry={onRetry} />
+      <GameOverScreen score={120} mode={mode} saveState={saveState} onRetry={onRetry} onRetrySave={onRetrySave} />
     </MemoryRouter>,
   );
 }
@@ -104,5 +104,27 @@ describe("GameOverScreen", () => {
     expect(screen.getByRole("alert").textContent).toBe("Your score could not be saved. Please try again.");
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Retry saving when saving failed and calls onRetrySave, not onRetry", () => {
+    const onRetry = vi.fn();
+    const onRetrySave = vi.fn();
+    renderScreen({ status: "failed" }, onRetry, "free", onRetrySave);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(onRetrySave).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { status: "idle" },
+    { status: "saving" },
+    { status: "not-logged-in" },
+    { status: "saved", rank: 7, personalBest: 180, previousBest: 180, pointsToNextRank: 40 },
+  ] as const)("does not offer Retry saving when the state is $status", (state) => {
+    renderScreen(state);
+
+    expect(screen.queryByRole("button", { name: "Retry saving" })).toBeNull();
   });
 });

@@ -12,13 +12,14 @@ interface GameOverScreenProps {
   readonly score: number;
   readonly mode: ScoreMode;
   readonly saveState: SaveState;
-  readonly onRetry: () => void;
+  readonly onRetry: () => void; // "Play again": a new run
+  readonly onRetrySave: () => void; // "Retry saving": the same score is sent again
 }
 
 // The daily board is "today", the free play board has no day
 const RANK_SCOPE: Record<ScoreMode, string> = { daily: "today", free: "all-time" };
 
-export function GameOverScreen({ score, mode, saveState, onRetry }: GameOverScreenProps) {
+export function GameOverScreen({ score, mode, saveState, onRetry, onRetrySave }: GameOverScreenProps) {
   return (
     <dialog className="game-over" open aria-label="Game over">
       <h2>Game over</h2>
@@ -31,9 +32,14 @@ export function GameOverScreen({ score, mode, saveState, onRetry }: GameOverScre
         <output className="game-over-note">Log in to save your score.</output>
       )}
       {saveState.status === "failed" && (
-        <p className="game-over-note game-over-error" role="alert">
-          Your score could not be saved. Please try again.
-        </p>
+        <>
+          <p className="game-over-note game-over-error" role="alert">
+            Your score could not be saved. Please try again.
+          </p>
+          <button className="game-over-retry-save" onClick={onRetrySave}>
+            Retry saving
+          </button>
+        </>
       )}
       <div className="game-over-buttons">
         <button onClick={onRetry} autoFocus>

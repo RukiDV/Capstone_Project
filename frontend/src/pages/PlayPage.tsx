@@ -52,6 +52,11 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
     if (runCount.current === run) setSaveState(result);
   }
 
+  // "Retry saving": the same score of the same run is sent again, so the run is not lost
+  function handleRetrySave() {
+    void saveScore(score, runCount.current);
+  }
+
   function handleStart() {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -92,7 +97,7 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
       </p>
       <div className="game-area">
         <canvas ref={canvasRef} width={1000} height={1000} />
-        {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} />}
+        {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
       </div>
       <button onClick={handleStart} disabled={status === "running"}>Start</button>
       <button onClick={handleStop} disabled={status !== "running"}>Stop</button>
