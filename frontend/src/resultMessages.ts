@@ -1,0 +1,31 @@
+// The numbers the server sends back after a score was saved (see SubmitResult in api/scores.ts)
+export interface RunResult {
+  score: number; // the score of this run
+  previousBest: number | null; // the best score before this run, null on the first run
+  pointsToNextRank: number | null; // null when the player is already first
+}
+
+export interface ResultMessages {
+  best: string; // how this run compares with the personal best
+  nextRank: string; // "40 to next rank", or that the player is first
+}
+
+// "1 point", "60 points"; naming
+function points(amount: number): string {
+  return amount === 1 ? "1 point" : `${amount} points`;
+}
+
+export function getResultMessages({ score, previousBest, pointsToNextRank }: RunResult): ResultMessages {
+  return {
+    best: describeBest(score, previousBest),
+    nextRank: pointsToNextRank === null ? "You are first!" : `${pointsToNextRank} to next rank`,
+  };
+}
+
+function describeBest(score: number, previousBest: number | null): string {
+  // The first run on a board is always a personal best, there is nothing to compare with
+  if (previousBest === null) return "New personal best!";
+  if (score > previousBest) return `New personal best! +${score - previousBest}`;
+  if (score === previousBest) return "Same as your personal best";
+  return `${points(previousBest - score)} from your best`;
+}
