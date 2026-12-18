@@ -7,7 +7,8 @@ import { validateScoreInput } from "../validateScore.js";
 export const scoresRouter = Router();
 
 // POST /api/scores
-// Saves one finished run and answers with the player's rank and personal best.
+// Saves one finished run and answers with the player's rank, personal best, the best score before
+// this run (previousBest) and the points missing to the next rank (pointsToNextRank).
 scoresRouter.post(
   "/",
   requireAuth("Please log in to submit a score"),
@@ -28,31 +29,38 @@ scoresRouter.post(
     const { score, mode, date } = result.data;
 
     try {
-      await Score.create({ player, score, mode, date });
-
       // Which scores belong to the same leaderboard? Same mode, and for the
       // daily challenge the same day. (free runs have no date.)
       const board = mode === "daily" ? { mode, date } : { mode };
 
-      // Personal best = this player's highest score on this board
-      const bestRun = await Score.findOne({ player, ...board }).sort({
+      // The best score of this player BEFORE this run, so it must be read before saving.
+      // null on the first run on this board.
+      const earlierBestRun = await Score.findOne({ player, ...board }).sort({
         score: -1,
       });
-      const personalBest = bestRun?.score ?? score;
+      const previousBest = earlierBestRun?.score ?? null;
 
-      // Rank = 1 + number of OTHER players whose best score is higher.
+      await Score.create({ player, score, mode, date });
+
+      // Personal best = the better one of the earlier best and this run
+      const personalBest = Math.max(previousBest ?? score, score);
+
       // $group makes one row per player with their best score, so a player
-      // with many runs only counts once. Players with the same best share
-      // a rank.
-      const better = await Score.aggregate<{ count: number }>([
+      // with many runs only counts once. Only players with a higher best are
+      // kept (players with the same best share a rank). The last $group counts
+      // them and finds the lowest of those bests: the player just above us.
+      const above = await Score.aggregate<{ count: number; nearest: number }>([
         { $match: board },
         { $group: { _id: "$player", best: { $max: "$score" } } },
         { $match: { best: { $gt: personalBest } } },
-        { $count: "count" },
+        { $group: { _id: null, count: { $sum: 1 }, nearest: { $min: "$best" } } },
       ]);
-      const rank = (better[0]?.count ?? 0) + 1;
+      // Rank = 1 + number of OTHER players whose best score is higher
+      const rank = (above[0]?.count ?? 0) + 1;
+      // Points we need to reach the next rank, null when we are already first
+      const pointsToNextRank = above[0] ? above[0].nearest - personalBest : null;
 
-      res.status(201).json({ score, mode, date, rank, personalBest });
+      res.status(201).json({ score, mode, date, rank, personalBest, previousBest, pointsToNextRank });
     } catch (error) {
       console.error("Could not save the score:", error);
       res.status(500).json({ error: "Could not save the score" });

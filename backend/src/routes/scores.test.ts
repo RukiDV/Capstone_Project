@@ -67,7 +67,15 @@ describe("POST /api/scores: saving", () => {
     const response = await agent.post("/api/scores").send({ score: 120, mode: "daily", date: today });
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({ score: 120, mode: "daily", date: today, rank: 1, personalBest: 120 });
+    expect(response.body).toEqual({
+      score: 120,
+      mode: "daily",
+      date: today,
+      rank: 1,
+      personalBest: 120,
+      previousBest: null,
+      pointsToNextRank: null,
+    });
     const saved = await Score.findOne();
     expect(saved?.score).toBe(120);
     expect(saved?.mode).toBe("daily");
@@ -208,6 +216,98 @@ describe("POST /api/scores: rank and personal best", () => {
     const response = await agent.post("/api/scores").send({ score: 10, mode: "daily", date: today });
 
     expect(response.body.rank).toBe(1);
+  });
+});
+
+describe("POST /api/scores: distance to the best and to the next rank", () => {
+  const send = (agent: Awaited<ReturnType<typeof loggedInAgent>>, score: number, mode: "free" | "daily" = "free") =>
+    agent.post("/api/scores").send(mode === "daily" ? { score, mode, date: today } : { score, mode });
+
+  it("has no previous best on the first run of a player", async () => {
+    const agent = await loggedInAgent();
+
+    const response = await send(agent, 50);
+
+    expect(response.body.previousBest).toBeNull();
+    expect(response.body.personalBest).toBe(50);
+  });
+
+  it("answers the best score from before the run, also when the run is a new best", async () => {
+    const agent = await loggedInAgent();
+    await send(agent, 50);
+
+    const better = await send(agent, 80);
+    const worse = await send(agent, 30);
+
+    expect(better.body.previousBest).toBe(50);
+    expect(better.body.personalBest).toBe(80);
+    expect(worse.body.previousBest).toBe(80);
+    expect(worse.body.personalBest).toBe(80);
+  });
+
+  it("keeps the previous best of free play and of each day apart", async () => {
+    const agent = await loggedInAgent();
+    await send(agent, 200, "free");
+
+    const response = await send(agent, 10, "daily");
+
+    expect(response.body.previousBest).toBeNull();
+  });
+
+  it("has no points to the next rank for the first rank", async () => {
+    await addRun(50);
+    const agent = await loggedInAgent();
+
+    const response = await send(agent, 100, "daily");
+
+    expect(response.body.rank).toBe(1);
+    expect(response.body.pointsToNextRank).toBeNull();
+  });
+
+  it("answers the points to the nearest player above, not to the best player", async () => {
+    await addRun(300);
+    await addRun(160);
+    await addRun(500);
+    const agent = await loggedInAgent();
+
+    const response = await send(agent, 100, "daily");
+
+    expect(response.body.rank).toBe(4);
+    expect(response.body.pointsToNextRank).toBe(60);
+  });
+
+  it("does not count a player with the same best score as the next rank", async () => {
+    await addRun(100);
+    await addRun(130);
+    const agent = await loggedInAgent();
+
+    const response = await send(agent, 100, "daily");
+
+    expect(response.body.rank).toBe(2);
+    expect(response.body.pointsToNextRank).toBe(30);
+  });
+
+  it("uses the best run of a player above, not an older worse run", async () => {
+    const other = new mongoose.Types.ObjectId();
+    for (const score of [300, 150]) {
+      await Score.create({ player: other, score, mode: "daily", date: today });
+    }
+    const agent = await loggedInAgent();
+
+    const response = await send(agent, 100, "daily");
+
+    expect(response.body.pointsToNextRank).toBe(200);
+  });
+
+  it("measures the points from the personal best when the new run is worse", async () => {
+    await addRun(300);
+    const agent = await loggedInAgent();
+    await send(agent, 200, "daily");
+
+    const response = await send(agent, 50, "daily");
+
+    expect(response.body.rank).toBe(2);
+    expect(response.body.pointsToNextRank).toBe(100);
   });
 });
 
