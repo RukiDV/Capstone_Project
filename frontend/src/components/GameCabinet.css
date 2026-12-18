@@ -43,7 +43,7 @@
 }
 
 .cabinet-button--free {
-  background: #4da3ff;
+  background: var(--pv-blue);
 }
 
 .cabinet-button--daily {
