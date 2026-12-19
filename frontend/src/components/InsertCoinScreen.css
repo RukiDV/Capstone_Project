@@ -1,0 +1,48 @@
+.insert-coin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 48px 16px 64px;
+}
+
+.insert-coin-blink {
+  font-family: var(--heading);
+  font-size: 24px;
+  color: var(--pv-gold);
+  /* steps(1) switches between visible and hidden at once, no fading: that is how old screens blinked */
+  animation: insert-coin-blink 1.2s steps(1) infinite;
+}
+
+@keyframes insert-coin-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Players who do not want motion get a steady text */
+@media (prefers-reduced-motion: reduce) {
+  .insert-coin-blink {
+    animation: none;
+  }
+}
+
+.insert-coin-start {
+  padding: 12px 24px;
+  border: 4px solid var(--pv-primary);
+  background: var(--pv-primary);
+  color: var(--pv-surface);
+  font-size: 26px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.insert-coin-start:hover {
+  background: var(--pv-text);
+  border-color: var(--pv-text);
+}
+
+.insert-coin-start:focus-visible {
+  outline: 3px solid var(--pv-text);
+  outline-offset: 3px;
+}

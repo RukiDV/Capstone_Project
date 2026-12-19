@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Link, MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { markStarted } from "./startScreen";
 
 // The game page creates a PixelViper. The real one needs a canvas and a game loop, so it is replaced.
 vi.mock("./games/pixelViper/pixelViper", () => ({
@@ -13,6 +14,9 @@ vi.mock("./games/pixelViper/pixelViper", () => ({
 }));
 
 beforeEach(() => {
+  // Most tests are about the pages, so the tab has already pressed start (the coin screen has its own tests)
+  sessionStorage.clear();
+  markStarted();
   // AuthBar asks who is logged in (nobody), the lobby asks for today's challenge, the leaderboards are empty
   vi.stubGlobal(
     "fetch",
@@ -85,6 +89,42 @@ describe("App routes", () => {
 
     expect(screen.getByRole("heading", { name: "PixelVault" })).not.toBeNull();
     expect(await screen.findByRole("link", { name: /Log in with GitHub/ })).not.toBeNull();
+  });
+});
+
+describe("Insert coin screen", () => {
+  it("shows the coin screen first at /, and the lobby after Press start", async () => {
+    sessionStorage.clear();
+    renderAt("/");
+
+    expect(screen.getByText("Insert coin")).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pixel Viper" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "PixelVault" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Press start" }));
+
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
+  });
+
+  it.each(["/play/free", "/leaderboards"])("does not show the coin screen at %s", (address) => {
+    sessionStorage.clear();
+    renderAt(address);
+
+    expect(screen.queryByText("Insert coin")).toBeNull();
+  });
+
+  it("does not show the coin screen again when the player comes back to the lobby", async () => {
+    sessionStorage.clear();
+    renderAt("/");
+    fireEvent.click(screen.getByRole("button", { name: "Press start" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Free play" }));
+
+    fireEvent.click(screen.getByRole("link", { name: /Back to lobby/ }));
+
+    expect(screen.queryByText("Insert coin")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Pixel Viper" })).not.toBeNull();
+    await screen.findByText("2026-12-17");
   });
 });
 
