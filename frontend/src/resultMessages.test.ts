@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getResultMessages } from "./resultMessages";
+import { getResultMessages, isNewPersonalBest } from "./resultMessages";
 
 const messages = (score: number, previousBest: number | null, pointsToNextRank: number | null) =>
   getResultMessages({ score, previousBest, pointsToNextRank });
@@ -38,5 +38,17 @@ describe("getResultMessages: distance to the next rank", () => {
 
   it("does not mix up the two messages", () => {
     expect(messages(20, 80, 15)).toEqual({ best: "60 points from your best", nextRank: "15 to next rank" });
+  });
+});
+
+describe("isNewPersonalBest", () => {
+  it("is true on the first run, because there is nothing to compare with", () => {
+    expect(isNewPersonalBest(10, null)).toBe(true);
+  });
+
+  it("is true only when the score is higher than the best before", () => {
+    expect(isNewPersonalBest(121, 120)).toBe(true);
+    expect(isNewPersonalBest(120, 120)).toBe(false);
+    expect(isNewPersonalBest(119, 120)).toBe(false);
   });
 });

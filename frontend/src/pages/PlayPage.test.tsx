@@ -17,6 +17,10 @@ vi.mock("../games/pixelViper/pixelViper", () => ({
   },
 }));
 
+// Sound needs audio hardware. The test only checks which sounds are asked for.
+const { newBestMock } = vi.hoisted(() => ({ newBestMock: vi.fn() }));
+vi.mock("../audio/sounds", () => ({ playNewBestSound: newBestMock, playClickSound: vi.fn() }));
+
 // The real seed is random. The fake counts up, so the test knows which seed each run gets.
 const { seedMock } = vi.hoisted(() => ({ seedMock: vi.fn() }));
 vi.mock("../engine/runSeed", () => ({ createRunSeed: seedMock }));
@@ -37,6 +41,7 @@ afterEach(() => {
   stopMock.mockClear();
   seedMock.mockReset();
   submitMock.mockReset();
+  newBestMock.mockReset();
 });
 
 // What the server handed out for today (DailyPage passes it to the game page)
@@ -196,6 +201,34 @@ function renderMode(mode: "free" | "daily") {
 }
 
 describe("PlayPage saving the score", () => {
+  it.each([
+    ["on the first run", null, 50, true],
+    ["when the run beats the best before", 40, 50, true],
+    ["not when the run ties the best before", 50, 50, false],
+    ["not when the run is below the best before", 80, 50, false],
+  ])("plays the new personal best sound: %s", async (_name, previousBest, score, plays) => {
+    submitMock.mockResolvedValue({ status: "saved", rank: 1, personalBest: 80, previousBest, pointsToNextRank: null });
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(score));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Rank #1"));
+    expect(newBestMock).toHaveBeenCalledTimes(plays ? 1 : 0);
+  });
+
+  it.each([{ status: "failed" }, { status: "not-logged-in" }] as const)("plays no new best sound when the score is not saved (%j)", async (answer) => {
+    submitMock.mockResolvedValue(answer);
+    renderMode("free");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    act(() => lastOptions().onGameOver(50));
+
+    await waitFor(() => expect(screen.getByRole("dialog")).not.toBeNull());
+    await act(async () => undefined);
+    expect(newBestMock).not.toHaveBeenCalled();
+  });
+
   it("sends the score of a free play run and shows the personal best", async () => {
     submitMock.mockResolvedValue({ status: "saved", rank: 2, personalBest: 80, previousBest: null, pointsToNextRank: null });
     renderMode("free");

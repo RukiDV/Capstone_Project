@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { submitScore } from "../api/scores";
 import type { ScoreMode, ScoreRequest } from "../api/scores";
+import { playNewBestSound } from "../audio/sounds";
 import { createRunSeed } from "../engine/runSeed";
 import { savePendingScore } from "../pendingScore";
+import { isNewPersonalBest } from "../resultMessages";
 import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
@@ -54,6 +56,7 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
     if (result.status === "not-logged-in") savePendingScore(request);
     if (runCount.current !== run) return; // a newer run is on the screen, this answer is old
     setSaveState(result);
+    if (result.status === "saved" && isNewPersonalBest(finalScore, result.previousBest)) playNewBestSound();
   }
 
   // "Retry saving": the same score of the same run is sent again, so the run is not lost
