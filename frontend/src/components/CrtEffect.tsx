@@ -11,7 +11,7 @@ export function CrtEffect() {
       {/* aria-hidden: it is only decoration, screen readers skip it */}
       {on && <div className="crt-overlay" aria-hidden="true" />}
       <button className="app-bar-toggle" aria-pressed={on} onClick={toggle}>
-        Scanlines: {on ? "on" : "off"}
+        Scanlines<span aria-hidden="true">: {on ? "on" : "off"}</span>
       </button>
     </>
   );

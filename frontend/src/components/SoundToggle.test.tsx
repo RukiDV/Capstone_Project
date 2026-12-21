@@ -12,20 +12,24 @@ afterEach(() => {
   setMutedMock.mockClear();
 });
 
+const button = () => screen.getByRole("button", { name: "Sound" }); // the name is constant, the state is in aria-pressed
+
 describe("SoundToggle", () => {
   it("has the sound on by default", () => {
     render(<SoundToggle />);
 
-    expect(screen.getByRole("button", { name: "Sound: on" }).getAttribute("aria-pressed")).toBe("true");
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(button().textContent).toBe("Sound: on");
     expect(setMutedMock).toHaveBeenLastCalledWith(false);
   });
 
   it("mutes with the button and remembers it", () => {
     render(<SoundToggle />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Sound: on" }));
+    fireEvent.click(button());
 
-    expect(screen.getByRole("button", { name: "Sound: off" }).getAttribute("aria-pressed")).toBe("false");
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    expect(button().textContent).toBe("Sound: off");
     expect(setMutedMock).toHaveBeenLastCalledWith(true);
     expect(localStorage.getItem("pixelvault.sound")).toBe("off");
   });
@@ -35,7 +39,8 @@ describe("SoundToggle", () => {
 
     render(<SoundToggle />);
 
-    expect(screen.getByRole("button", { name: "Sound: off" })).not.toBeNull();
+    expect(button().textContent).toBe("Sound: off");
+    expect(button().getAttribute("aria-pressed")).toBe("false");
     expect(setMutedMock).toHaveBeenLastCalledWith(true);
   });
 
@@ -43,7 +48,7 @@ describe("SoundToggle", () => {
     localStorage.setItem("pixelvault.sound", "off");
     render(<SoundToggle />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Sound: off" }));
+    fireEvent.click(button());
 
     expect(setMutedMock).toHaveBeenLastCalledWith(false);
     expect(localStorage.getItem("pixelvault.sound")).toBe("on");

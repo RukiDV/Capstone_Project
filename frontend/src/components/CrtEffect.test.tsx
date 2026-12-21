@@ -8,21 +8,25 @@ afterEach(cleanup);
 
 const overlay = () => document.querySelector(".crt-overlay");
 
+const button = () => screen.getByRole("button", { name: "Scanlines" }); // the name is constant, the state is in aria-pressed
+
 describe("CrtEffect", () => {
   it("has the scanlines off by default", () => {
     render(<CrtEffect />);
 
     expect(overlay()).toBeNull();
-    expect(screen.getByRole("button", { name: "Scanlines: off" }).getAttribute("aria-pressed")).toBe("false");
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    expect(button().textContent).toBe("Scanlines: off");
   });
 
   it("shows the scanlines with the button and remembers it", () => {
     render(<CrtEffect />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Scanlines: off" }));
+    fireEvent.click(button());
 
     expect(overlay()).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Scanlines: on" }).getAttribute("aria-pressed")).toBe("true");
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(button().textContent).toBe("Scanlines: on");
     expect(localStorage.getItem("pixelvault.scanlines")).toBe("on");
   });
 
@@ -38,7 +42,7 @@ describe("CrtEffect", () => {
     localStorage.setItem("pixelvault.scanlines", "on");
     render(<CrtEffect />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Scanlines: on" }));
+    fireEvent.click(button());
 
     expect(overlay()).toBeNull();
     expect(localStorage.getItem("pixelvault.scanlines")).toBe("off");
