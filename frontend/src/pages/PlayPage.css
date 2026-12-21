@@ -21,7 +21,7 @@
 
 /* Which mode is active, always visible (green like in the wireframe) */
 .mode-label {
-  color: #1f9d55;
+  color: var(--pv-primary);
   font-weight: bold;
   text-transform: uppercase;
 }

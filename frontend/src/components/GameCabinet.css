@@ -5,9 +5,9 @@
   align-items: center;
   gap: 12px;
   padding: 24px 32px;
-  border: 4px solid #ffd23f;
-  background: #141a33;
-  color: #e8ecff;
+  border: 4px solid var(--pv-gold);
+  background: var(--pv-surface);
+  color: var(--pv-text);
   /* The pixel font comes with the retro look (#17), until then the fallback is used */
   font-family: "Press Start 2P", ui-monospace, Consolas, monospace;
 }
@@ -15,7 +15,7 @@
 /* index.css sets a color for h2, so it has to be overridden here */
 .cabinet h2 {
   margin: 0;
-  color: #ffd23f;
+  color: var(--pv-gold);
   font-size: 22px;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -36,22 +36,22 @@
 .cabinet-button {
   display: block;
   padding: 14px 24px;
-  color: #141a33;
+  color: var(--pv-surface);
   font-size: 14px;
   text-decoration: none;
   text-transform: uppercase;
 }
 
 .cabinet-button--free {
-  background: #4da3ff;
+  background: var(--pv-blue);
 }
 
 .cabinet-button--daily {
-  background: #39ff88;
+  background: var(--pv-primary);
 }
 
 .cabinet-button:hover {
-  background: #e8ecff;
+  background: var(--pv-text);
 }
 
 /* The small line under the button text (the date of the daily challenge) */
@@ -64,13 +64,13 @@
 /* Shown instead of the Daily button when the challenge cannot be loaded */
 .cabinet-error {
   max-width: 220px;
-  color: #ff3da5;
+  color: var(--pv-accent);
   font-size: 12px;
   line-height: 1.6;
 }
 
 /* Visible focus for keyboard users */
 .cabinet-button:focus-visible {
-  outline: 3px solid #e8ecff;
+  outline: 3px solid var(--pv-text);
   outline-offset: 3px;
 }

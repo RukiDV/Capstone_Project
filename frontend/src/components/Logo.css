@@ -1,0 +1,27 @@
+/* The app name. It is bigger than every other heading, so it is the first thing the eye finds.
+   A hard shadow without blur gives the pixel look. */
+.logo {
+  margin: 24px 0 32px;
+  font-size: 56px;
+  line-height: 120%;
+  letter-spacing: 2px;
+  text-shadow: 4px 4px 0 rgb(0 0 0 / 70%);
+
+  @media (max-width: 1024px) {
+    font-size: 32px;
+    margin: 16px 0 24px;
+    text-shadow: 3px 3px 0 rgb(0 0 0 / 70%);
+  }
+}
+
+/* Old arcade rainbow: one colour per letter */
+.logo-pixel span:nth-child(1) { color: var(--pv-error); }
+.logo-pixel span:nth-child(2) { color: var(--pv-gold); }
+.logo-pixel span:nth-child(3) { color: var(--pv-primary); }
+.logo-pixel span:nth-child(4) { color: var(--pv-blue); }
+.logo-pixel span:nth-child(5) { color: var(--pv-accent); }
+
+/* "Vault" is one calm colour, so the rainbow stays the eye catcher */
+.logo-vault {
+  color: var(--pv-text);
+}

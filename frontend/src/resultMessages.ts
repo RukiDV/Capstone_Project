@@ -27,10 +27,14 @@ export function getResultMessages({ score, previousBest, pointsToNextRank }: Run
   };
 }
 
+// The first run on a board is always a personal best, there is nothing to compare with
+export function isNewPersonalBest(score: number, previousBest: number | null): boolean {
+  return previousBest === null || score > previousBest;
+}
+
 function describeBest(score: number, previousBest: number | null): string {
-  // The first run on a board is always a personal best, there is nothing to compare with
   if (previousBest === null) return "New personal best!";
-  if (score > previousBest) return `New personal best! +${score - previousBest}`;
+  if (isNewPersonalBest(score, previousBest)) return `New personal best! +${score - previousBest}`;
   if (score === previousBest) return "Same as your personal best";
   return `${points(previousBest - score)} from your best`;
 }

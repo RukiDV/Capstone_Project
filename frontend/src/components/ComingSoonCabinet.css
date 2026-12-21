@@ -6,8 +6,8 @@
   justify-content: center;
   gap: 12px;
   padding: 24px 32px;
-  border: 4px dashed #6b7280;
-  color: #6b7280;
+  border: 4px dashed var(--pv-muted);
+  color: var(--pv-muted);
   opacity: 0.6;
   /* The pixel font comes with the retro look (#17), until then the fallback is used */
   font-family: "Press Start 2P", ui-monospace, Consolas, monospace;

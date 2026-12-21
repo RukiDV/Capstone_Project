@@ -4,8 +4,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
-  color: #e8ecff;
+  color: var(--pv-text);
 }
 
 /* The avatar is round */
@@ -16,23 +15,23 @@
 /* The login link looks like the green button of the game over screen */
 .auth-bar a {
   padding: 8px 16px;
-  background: #39ff88;
-  color: #141a33;
+  background: var(--pv-primary);
+  color: var(--pv-surface);
   text-decoration: none;
 }
 
 .auth-bar a:hover {
-  background: #e8ecff;
+  background: var(--pv-text);
 }
 
 .auth-bar-error {
   margin: 0;
-  color: #ff3da5;
+  color: var(--pv-accent);
 }
 
 /* Visible focus for keyboard users */
 .auth-bar a:focus-visible,
 .auth-bar button:focus-visible {
-  outline: 3px solid #e8ecff;
+  outline: 3px solid var(--pv-text);
   outline-offset: 3px;
 }

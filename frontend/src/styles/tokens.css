@@ -12,5 +12,6 @@
   --pv-gold: #ffd84a;        /* rank, personal best, your own entry */
   --pv-text: #e8ecff;        /* main text */
   --pv-muted: #8892c0;       /* secondary text */
-  --pv-error: #ff5a5f;       /* error messages */
+  --pv-error: #ff5a5f;       /* error messages, also the red of the logo */
+  --pv-blue: #4da3ff;        /* free play button, the blue of the logo */
 }

@@ -5,7 +5,7 @@ import type { Direction, SnakeState } from "./snakeCore";
 import { STEP_MS, createSnakeGame, update, turn } from "./snakeCore";
 import { renderSnake, EFFECT_MS } from "./snakeRenderer";
 import type { ScoreEffect } from "./snakeRenderer";
-import { initAudio, playEatSound, playGameOverSound } from "./sounds";
+import { initAudio, playEatSound, playGameOverSound, playStartSound } from "../../audio/sounds";
 
 // Which keys steer the snake (arrow keys and WASD)
 const KEY_TO_DIRECTION: Record<string, Direction> = {
@@ -49,6 +49,7 @@ export class PixelViper implements Game {
       return;
     }
     initAudio();
+    playStartSound();
     const random = createRandom(options.seed);
     const settings = resolveModifiers(options.modifiers);
     const stepMs = STEP_MS / settings.speedMultiplier; // A bigger speedMultiplier means a shorter time between moves
