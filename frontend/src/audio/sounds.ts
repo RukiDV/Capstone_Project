@@ -7,8 +7,13 @@ let audioContext: AudioContext | null = null;
 // It lives here and not in React, because the game (no React) plays sounds too.
 let muted = false;
 
+// Muting also stops what is already playing (the fanfares last up to 0.7 seconds): a suspended sound system is silent.
+// Unmuting resumes it. This is called after a click, so the browser allows it.
 export function setMuted(value: boolean): void {
   muted = value;
+  if (!audioContext) return; // nothing was played yet, there is nothing to stop
+  if (value) void audioContext.suspend();
+  else void audioContext.resume();
 }
 
 // Returns null when the browser has no Web Audio (or refuses to create it): then the app stays silent, it never crashes.
@@ -26,6 +31,7 @@ function getContext(): AudioContext | null {
 // Call this after a click. Browsers only allow sound after the user has interacted with the page,
 // until then the context is "suspended".
 export function initAudio(): void {
+  if (muted) return; // a muted player must not wake the sound system up again
   const context = getContext();
   if (context?.state === "suspended") {
     void context.resume();

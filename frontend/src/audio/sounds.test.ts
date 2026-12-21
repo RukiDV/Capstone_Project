@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 function fakeAudioContext(state: "running" | "suspended" = "running") {
   const oscillators: { start: ReturnType<typeof vi.fn>; type: string }[] = [];
   const resume = vi.fn();
+  const suspend = vi.fn();
   class FakeAudioContext {
     state = state;
     currentTime = 0;
     destination = {};
     resume = resume;
+    suspend = suspend;
     createOscillator() {
       const oscillator = {
         type: "",
@@ -26,7 +28,7 @@ function fakeAudioContext(state: "running" | "suspended" = "running") {
     }
   }
   vi.stubGlobal("AudioContext", FakeAudioContext);
-  return { oscillators, resume };
+  return { oscillators, resume, suspend };
 }
 
 // The sound system is created once per module, so every test loads a fresh copy of the module
@@ -69,6 +71,39 @@ describe("sound effects", () => {
     sounds.setMuted(false);
     sounds.playEatSound();
     expect(oscillators).toHaveLength(1);
+  });
+
+  it("stops the sound that is already playing when muted, and resumes it when unmuted", async () => {
+    const { suspend, resume } = fakeAudioContext();
+    const sounds = await loadSounds();
+    sounds.playClickSound(); // this creates the sound system
+
+    sounds.setMuted(true);
+    expect(suspend).toHaveBeenCalledTimes(1);
+
+    sounds.setMuted(false);
+    expect(resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not create the sound system just to mute or unmute it", async () => {
+    const { suspend, resume } = fakeAudioContext();
+    const sounds = await loadSounds();
+
+    sounds.setMuted(true);
+    sounds.setMuted(false);
+
+    expect(suspend).not.toHaveBeenCalled();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
+  it("does not wake up a suspended sound system while muted", async () => {
+    const { resume } = fakeAudioContext("suspended");
+    const sounds = await loadSounds();
+    sounds.setMuted(true);
+
+    sounds.initAudio();
+
+    expect(resume).not.toHaveBeenCalled();
   });
 
   it("stays silent and does not crash when the browser has no Web Audio", async () => {
