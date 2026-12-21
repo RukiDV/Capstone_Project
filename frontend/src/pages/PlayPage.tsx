@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { submitScore } from "../api/scores";
 import type { ScoreMode, ScoreRequest } from "../api/scores";
 import { playNewBestSound } from "../audio/sounds";
+import { formatScore } from "../formatScore";
 import { createRunSeed } from "../engine/runSeed";
 import { savePendingScore } from "../pendingScore";
 import { isNewPersonalBest } from "../resultMessages";
@@ -95,19 +96,32 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
   return (
     <section>
       <BackToLobbyLink />
-      <p className="mode-label">{MODE_LABELS[mode]}</p>
-      {challenge && <p className="mode-date">{challenge.date}</p>}
-      <p>Score: {score}</p>
+      {/* One box for the scoreboard and the board, so the strip is exactly as wide as the board */}
+      <div className="play-board">
+        <div className="scoreboard">
+          <div>
+            <p className="mode-label">{MODE_LABELS[mode]}</p>
+            {challenge && <p className="mode-date">{challenge.date}</p>}
+          </div>
+          <p className="scoreboard-score">{`Score ${formatScore(score)}`}</p>
+        </div>
+        <div className="game-area">
+          <canvas ref={canvasRef} width={1000} height={1000} />
+          {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
+        </div>
+      </div>
       <p className="status">
         {status === "idle" && "Press start"}
         {status === "running" && "Running..."}
       </p>
-      <div className="game-area">
-        <canvas ref={canvasRef} width={1000} height={1000} />
-        {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
+      <div className="play-buttons">
+        <button className="play-button play-button--start" onClick={handleStart} disabled={status === "running"}>
+          Start
+        </button>
+        <button className="play-button play-button--stop" onClick={handleStop} disabled={status !== "running"}>
+          Stop
+        </button>
       </div>
-      <button onClick={handleStart} disabled={status === "running"}>Start</button>
-      <button onClick={handleStop} disabled={status !== "running"}>Stop</button>
     </section>
   );
 }

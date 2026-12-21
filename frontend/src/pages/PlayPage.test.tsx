@@ -56,10 +56,28 @@ describe("PlayPage", () => {
   it("shows a score of 0 and the start prompt", () => {
     render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
 
-    expect(screen.getByText("Score: 0")).not.toBeNull();
+    expect(screen.getByText("Score 000000")).not.toBeNull();
     expect(screen.getByText("Press start")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the mode, the date and the score together in the scoreboard strip above the board", () => {
+    render(<MemoryRouter><PlayPage mode="daily" challenge={dailyChallenge} /></MemoryRouter>);
+
+    const strip = document.querySelector(".scoreboard");
+    expect(strip?.querySelector(".mode-label")?.textContent).toBe("Daily challenge");
+    expect(strip?.querySelector(".mode-date")?.textContent).toBe("2026-12-17");
+    expect(strip?.querySelector(".scoreboard-score")?.textContent).toBe("Score 000000");
+    // the strip comes before the board, and both are in the same box
+    expect(strip?.nextElementSibling?.className).toBe("game-area");
+  });
+
+  it("has a Start and a Stop button with their own look", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
+
+    expect(screen.getByRole("button", { name: "Start" }).className).toContain("play-button--start");
+    expect(screen.getByRole("button", { name: "Stop" }).className).toContain("play-button--stop");
   });
 
   it("shows the free play label and no date", () => {
@@ -138,7 +156,7 @@ describe("PlayPage", () => {
 
     act(() => lastOptions().onScore(30));
 
-    expect(screen.getByText("Score: 30")).not.toBeNull();
+    expect(screen.getByText("Score 000030")).not.toBeNull();
   });
 
   it("shows the game over screen with the final score", () => {
@@ -148,7 +166,7 @@ describe("PlayPage", () => {
     act(() => lastOptions().onGameOver(50));
 
     expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull();
-    expect(screen.getByText("Score: 50")).not.toBeNull();
+    expect(screen.getByText("Score 000050")).not.toBeNull();
   });
 
   it("starts a new run from 0 when the player plays again", () => {
@@ -160,7 +178,7 @@ describe("PlayPage", () => {
 
     expect(startMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("Score: 0")).not.toBeNull();
+    expect(screen.getByText("Score 000000")).not.toBeNull();
   });
 
   it("stops the game with the stop button", () => {

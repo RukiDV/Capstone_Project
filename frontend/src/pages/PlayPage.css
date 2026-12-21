@@ -1,16 +1,56 @@
-/* The box around the canvas. The game over screen is placed on top of it,
-   so this box has to be the reference point for position: absolute. */
-.game-area {
-  position: relative;
-  /* A block as wide as its content, centered. With inline-block the Start and
-     Stop buttons would sit next to the board on the same line. */
+/* The play page. The colours come from styles/tokens.css. */
+
+/* Scoreboard and board in one box as wide as the canvas, centered.
+   With width: fit-content the scoreboard strip is exactly as wide as the board. */
+.play-board {
   width: fit-content;
+  max-width: 100%;
   margin: 0 auto;
 }
 
-/* Keeps its height when the text is empty (game over), so the page does not jump */
-.status {
-  min-height: 1.5em;
+/* The strip above the board: mode on the left, score on the right */
+.scoreboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap; /* on a narrow screen the score goes below the mode */
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border: 4px solid var(--pv-border);
+  background: var(--pv-surface);
+  text-align: left;
+}
+
+/* Which mode is active, always visible */
+.mode-label {
+  color: var(--pv-primary);
+  font-family: var(--heading);
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+/* The date of the daily challenge, right below the mode label */
+.mode-date {
+  margin-top: 4px;
+  color: var(--pv-muted);
+  font-size: 18px;
+}
+
+/* The score like on an arcade machine: gold, pixel font, six digits */
+.scoreboard-score {
+  color: var(--pv-gold);
+  font-family: var(--heading);
+  font-size: 18px;
+}
+
+/* The box around the canvas. The game over screen is placed on top of it,
+   so this box has to be the reference point for position: absolute.
+   The thick frame is the edge of the screen of the machine. */
+.game-area {
+  position: relative;
+  border: 4px solid var(--pv-primary);
+  background: var(--pv-bg);
 }
 
 /* A canvas is an inline element by default and leaves a small gap below it.
@@ -19,15 +59,52 @@
   display: block;
 }
 
-/* Which mode is active, always visible (green like in the wireframe) */
-.mode-label {
-  color: var(--pv-primary);
-  font-weight: bold;
-  text-transform: uppercase;
+/* Keeps its height when the text is empty (game over), so the page does not jump */
+.status {
+  min-height: 1.5em;
+  margin: 12px 0;
+  color: var(--pv-muted);
 }
 
-/* The date of the daily challenge, right below the mode label */
-.mode-date {
-  margin-top: -0.5em;
+.play-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* The buttons look like the buttons of the lobby: thick, uppercase, pixel font */
+.play-button {
+  padding: 12px 28px;
+  border: 4px solid transparent;
+  color: var(--pv-surface);
+  font-family: var(--heading);
   font-size: 14px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.play-button--start {
+  background: var(--pv-primary);
+}
+
+.play-button--stop {
+  background: var(--pv-accent);
+}
+
+.play-button:hover:not(:disabled) {
+  background: var(--pv-text);
+}
+
+/* A button that cannot be used right now: dark and flat, like switched off */
+.play-button:disabled {
+  border-color: var(--pv-border);
+  background: transparent;
+  color: var(--pv-muted);
+  cursor: not-allowed;
+}
+
+.play-button:focus-visible {
+  outline: 3px solid var(--pv-text);
+  outline-offset: 3px;
 }
