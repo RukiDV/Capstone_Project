@@ -5,13 +5,14 @@ import { GRID_SIZE } from "./snakeCore";
 import type { SnakeState } from "./snakeCore";
 import { PixelViper } from "./pixelViper";
 import { renderSnake } from "./snakeRenderer";
-import { initAudio, playGameOverSound } from "./sounds";
+import { initAudio, playGameOverSound, playStartSound } from "../../audio/sounds";
 
 // Drawing and sound need a real canvas and audio hardware, so they are replaced.
 // What is tested here is the game loop: input, timing, game over and stopping.
 vi.mock("./snakeRenderer", () => ({ renderSnake: vi.fn(), EFFECT_MS: 400 }));
-vi.mock("./sounds", () => ({
+vi.mock("../../audio/sounds", () => ({
   initAudio: vi.fn(),
+  playStartSound: vi.fn(),
   playEatSound: vi.fn(),
   playGameOverSound: vi.fn(),
 }));
@@ -77,6 +78,7 @@ describe("PixelViper: starting", () => {
     runFrame(100);
 
     expect(initAudio).toHaveBeenCalled();
+    expect(playStartSound).toHaveBeenCalledTimes(1);
     expect(renderSnake).toHaveBeenCalledTimes(1);
     expect(pendingFrame).not.toBeNull();
   });
@@ -86,6 +88,7 @@ describe("PixelViper: starting", () => {
 
     expect(pendingFrame).toBeNull();
     expect(initAudio).not.toHaveBeenCalled();
+    expect(playStartSound).not.toHaveBeenCalled();
   });
 
   it("always starts from the same state with the same seed", () => {
