@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { ScoreMode, SubmitResult } from "../api/scores";
+import { playClickSound } from "../audio/sounds";
 import { formatScore } from "../formatScore";
 import { getResultMessages, RANK_SCOPE } from "../resultMessages";
 import "./GameOverScreen.css";
@@ -49,10 +50,10 @@ export function GameOverScreen({ score, mode, saveState, onRetry, onRetrySave }:
         <button onClick={onRetry} autoFocus>
           Play again
         </button>
-        <Link className="game-over-link" to="/">
+        <Link className="game-over-link" to="/" onClick={playClickSound}>
           Menu
         </Link>
-        <Link className="game-over-link" to="/leaderboards">
+        <Link className="game-over-link" to="/leaderboards" onClick={playClickSound}>
           Leaderboard
         </Link>
       </div>

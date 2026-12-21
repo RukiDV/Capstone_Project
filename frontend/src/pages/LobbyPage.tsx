@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { playClickSound } from "../audio/sounds";
 import { ComingSoonCabinet } from "../components/ComingSoonCabinet";
 import { GameCabinet } from "../components/GameCabinet";
 import { CHALLENGE_ERROR_MESSAGE, useTodayChallenge } from "../hooks/useTodayChallenge";
@@ -12,7 +13,7 @@ export function LobbyPage() {
       <div className="lobby-cabinets">
         <ComingSoonCabinet />
         <GameCabinet title="Pixel Viper" subtitle="Snake-style">
-          <Link className="cabinet-button cabinet-button--free" to="/play/free">
+          <Link className="cabinet-button cabinet-button--free" to="/play/free" onClick={playClickSound}>
             Free play
           </Link>
           {challenge.status === "error" ? (
@@ -20,7 +21,7 @@ export function LobbyPage() {
               {CHALLENGE_ERROR_MESSAGE}
             </p>
           ) : (
-            <Link className="cabinet-button cabinet-button--daily" to="/play/daily">
+            <Link className="cabinet-button cabinet-button--daily" to="/play/daily" onClick={playClickSound}>
               Daily challenge
               <small>{challenge.status === "ready" ? challenge.date : "Loading..."}</small>
             </Link>
@@ -29,7 +30,7 @@ export function LobbyPage() {
         <ComingSoonCabinet />
       </div>
       <nav className="lobby-footer">
-        <Link to="/leaderboards">Leaderboards &rarr;</Link>
+        <Link to="/leaderboards" onClick={playClickSound}>Leaderboards &rarr;</Link>
       </nav>
     </section>
   );
