@@ -57,6 +57,20 @@ describe("sound effects", () => {
     expect(oscillators.every((oscillator) => oscillator.start.mock.calls.length === 1)).toBe(true);
   });
 
+  it("creates no tone while muted, and plays again after unmuting", async () => {
+    const { oscillators } = fakeAudioContext();
+    const sounds = await loadSounds();
+
+    sounds.setMuted(true);
+    sounds.playEatSound();
+    sounds.playGameOverSound();
+    expect(oscillators).toHaveLength(0);
+
+    sounds.setMuted(false);
+    sounds.playEatSound();
+    expect(oscillators).toHaveLength(1);
+  });
+
   it("stays silent and does not crash when the browser has no Web Audio", async () => {
     const sounds = await loadSounds();
 

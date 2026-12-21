@@ -3,6 +3,14 @@
 // One shared sound system for the whole app, created the first time it is needed
 let audioContext: AudioContext | null = null;
 
+// The mute switch. While it is on, no tone is created at all.
+// It lives here and not in React, because the game (no React) plays sounds too.
+let muted = false;
+
+export function setMuted(value: boolean): void {
+  muted = value;
+}
+
 // Returns null when the browser has no Web Audio (or refuses to create it): then the app stays silent, it never crashes.
 function getContext(): AudioContext | null {
   if (audioContext) return audioContext;
@@ -26,6 +34,7 @@ export function initAudio(): void {
 
 // A tone has a pitch at the beginning and end, how long it lasts, its wave shape ("square", "sawtooth") and its volume
 function playTone(startHz: number, endHz: number, seconds: number, type: OscillatorType, volume: number, delay = 0): void {
+  if (muted) return;
   const context = getContext();
   if (!context) return;
   const now = context.currentTime + delay; // audio clock in seconds
