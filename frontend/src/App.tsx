@@ -3,6 +3,7 @@ import { AuthBar } from "./components/AuthBar";
 import { CrtEffect } from "./components/CrtEffect";
 import { InsertCoinGate } from "./components/InsertCoinGate";
 import { Logo } from "./components/Logo";
+import { SoundToggle } from "./components/SoundToggle";
 import { DailyPage } from "./pages/DailyPage";
 import { LobbyPage } from "./pages/LobbyPage";
 import { PlayPage } from "./pages/PlayPage";
@@ -16,7 +17,10 @@ function App() {
       {/* The small bar on top: login on the left, the scanline switch on the right. The title below stays the main thing. */}
       <header className="app-bar">
         <AuthBar />
-        <CrtEffect />
+        <div className="app-bar-switches">
+          <SoundToggle />
+          <CrtEffect />
+        </div>
       </header>
       <Logo />
       <Routes>

@@ -86,3 +86,27 @@ h2 {
 p {
   margin: 0;
 }
+
+/* The two switches (sound, scanlines) sit together at the right end of the bar */
+.app-bar-switches {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.app-bar-toggle {
+  padding: 4px 12px;
+  border: 4px solid var(--pv-border);
+  background: var(--pv-surface);
+  color: var(--pv-muted);
+  cursor: pointer;
+}
+
+.app-bar-toggle:hover {
+  color: var(--pv-text);
+}
+
+.app-bar-toggle:focus-visible {
+  outline: 3px solid var(--pv-text);
+  outline-offset: 2px;
+}

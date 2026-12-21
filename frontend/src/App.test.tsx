@@ -92,6 +92,16 @@ describe("App routes", () => {
   });
 });
 
+describe("App top bar", () => {
+  it.each(["/", "/play/free", "/leaderboards"])("has the sound and the scanline switch at %s", async (address) => {
+    renderAt(address);
+
+    expect(screen.getByRole("button", { name: /^Sound: / })).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Scanlines: / })).not.toBeNull();
+    await screen.findByRole("link", { name: /Log in with GitHub/ });
+  });
+});
+
 describe("Insert coin screen", () => {
   it("shows the coin screen first at /, and the lobby after Press start", async () => {
     sessionStorage.clear();
