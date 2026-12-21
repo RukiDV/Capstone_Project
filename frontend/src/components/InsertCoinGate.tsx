@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { initAudio, playCoinSound } from "../audio/sounds";
 import { hasStarted, markStarted } from "../startScreen";
 import { InsertCoinScreen } from "./InsertCoinScreen";
 
@@ -13,6 +14,8 @@ export function InsertCoinGate({ children }: { readonly children: ReactNode }) {
       <InsertCoinScreen
         onStart={() => {
           markStarted();
+          initAudio(); // the click on "Press start" is the first one, so the browser now allows sound
+          playCoinSound();
           setStarted(true);
         }}
       />
