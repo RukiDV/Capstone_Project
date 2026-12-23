@@ -9,11 +9,12 @@ import { PlayPage } from "./PlayPage";
 
 // The real game needs a canvas and a game loop. Here it is replaced by a fake
 // that only remembers how it was started, so the test can play the part of the game.
-const { startMock, stopMock } = vi.hoisted(() => ({ startMock: vi.fn(), stopMock: vi.fn() }));
+const { startMock, stopMock, steerMock } = vi.hoisted(() => ({ startMock: vi.fn(), stopMock: vi.fn(), steerMock: vi.fn() }));
 vi.mock("../games/pixelViper/pixelViper", () => ({
   PixelViper: class {
     start = startMock;
     stop = stopMock;
+    steer = steerMock;
   },
 }));
 
@@ -39,6 +40,7 @@ afterEach(() => {
   cleanup();
   startMock.mockClear();
   stopMock.mockClear();
+  steerMock.mockClear();
   seedMock.mockReset();
   submitMock.mockReset();
   newBestMock.mockReset();
@@ -188,6 +190,16 @@ describe("PlayPage", () => {
     expect(stopMock).toHaveBeenCalled();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("passes the on-screen steering buttons on to the game", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Down" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Left" }));
+
+    expect(steerMock.mock.calls).toEqual([["down"], ["left"]]);
   });
 
   it("stops the game when the page is left", () => {

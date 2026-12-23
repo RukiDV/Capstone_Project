@@ -1,0 +1,53 @@
+/* Not shown on a laptop or monitor (mouse and keyboard). pointer: coarse means the main input is a finger. */
+.dpad {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 6px;
+    justify-content: center;
+  }
+}
+
+.dpad-button {
+  border: 4px solid var(--pv-border);
+  background: var(--pv-surface-2);
+  color: var(--pv-primary);
+  font-size: 20px;
+  cursor: pointer;
+  /* No double-tap zoom and no text selection while the player taps fast */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dpad-button:active {
+  background: var(--pv-primary);
+  color: var(--pv-surface);
+}
+
+.dpad-button:focus-visible {
+  outline: 3px solid var(--pv-gold);
+  outline-offset: 2px;
+}
+
+/* The cross: up on top, left and right in the middle row, down at the bottom, the centre stays empty */
+.dpad-button--up {
+  grid-area: 1 / 2;
+}
+
+.dpad-button--left {
+  grid-area: 2 / 1;
+}
+
+.dpad-button--right {
+  grid-area: 2 / 3;
+}
+
+.dpad-button--down {
+  grid-area: 3 / 2;
+}

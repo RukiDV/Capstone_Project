@@ -108,6 +108,10 @@
 
 .play-controls {
   grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
 }
 
 .play-buttons {
@@ -115,6 +119,40 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* On a touch screen the steering pad (about 170px) is part of the controls. In the single column
+   Start and Stop stand on top of each other next to the pad, and the board gets a little smaller to leave room.
+   These rules come after the base rules above on purpose: same weight, the later one wins. */
+@media (pointer: coarse) {
+  .play-layout {
+    --chrome: 340px;
+  }
+
+  .play-controls {
+    flex-direction: row;
+    gap: 32px;
+  }
+
+  .play-buttons {
+    flex-direction: column;
+  }
+}
+
+/* A touch screen that is wide (a tablet or phone in landscape) has the side panel again: everything on top of each other */
+@media (pointer: coarse) and (min-width: 800px) and (orientation: landscape) {
+  .play-layout {
+    --chrome: 210px;
+  }
+
+  .play-controls {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .play-buttons {
+    flex-direction: row;
+  }
 }
 
 /* The buttons look like the buttons of the lobby: thick, uppercase, pixel font */

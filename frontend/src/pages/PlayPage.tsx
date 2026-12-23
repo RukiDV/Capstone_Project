@@ -9,6 +9,7 @@ import { isNewPersonalBest } from "../resultMessages";
 import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
+import { DPad } from "../components/DPad";
 import { GameOverScreen } from "../components/GameOverScreen";
 import type { SaveState } from "../components/GameOverScreen";
 import "./PlayPage.css";
@@ -119,6 +120,8 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
               Stop
             </button>
           </div>
+          {/* Only visible on touch screens (see DPad.css) */}
+          <DPad onSteer={(direction) => game.steer(direction)} />
         </div>
       </div>
     </section>
