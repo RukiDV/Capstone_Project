@@ -255,6 +255,34 @@ describe("PixelViper: game over and stopping", () => {
   });
 });
 
+describe("PixelViper: steer (the on-screen buttons)", () => {
+  it("turns the snake", () => {
+    startGame(game);
+    game.steer("down");
+    runFrame(100);
+    runFrame(200);
+
+    expect(lastState().direction).toBe("down");
+  });
+
+  it("swaps left and right with the mirror modifier", () => {
+    startGame(game, { modifiers: ["mirror"] });
+    game.steer("up");
+    runFrame(100);
+    runFrame(200);
+
+    game.steer("left"); // mirrored: this means right
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("right");
+  });
+
+  it("does nothing when no game runs", () => {
+    expect(() => game.steer("up")).not.toThrow();
+  });
+});
+
 describe("PixelViper: swipe steering", () => {
   // Starts a game on its own canvas and lets the snake run up first, so a turn to the left or right is allowed
   function startMovingUp(modifiers: GameOptions["modifiers"] = []): HTMLCanvasElement {
