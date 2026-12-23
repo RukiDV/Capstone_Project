@@ -39,9 +39,21 @@ function press(key: string): KeyboardEvent {
   return event;
 }
 
+// A real canvas element (the swipe listeners need one), but without drawing, jsdom has no 2d context
+function createCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.getContext = (() => ({})) as unknown as HTMLCanvasElement["getContext"];
+  return canvas;
+}
+
+// A finger on the canvas. jsdom has no PointerEvent, but a MouseEvent with this type name reaches the same listeners.
+function touch(canvas: HTMLCanvasElement, type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "pointerleave", x: number, y: number): void {
+  canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y }));
+}
+
 function startGame(game: PixelViper, overrides: Partial<GameOptions> = {}): GameOptions {
   const options: GameOptions = {
-    canvas: { getContext: () => ({}) } as unknown as HTMLCanvasElement,
+    canvas: createCanvas(),
     seed: 1,
     modifiers: [],
     onScore: vi.fn(),
@@ -240,5 +252,112 @@ describe("PixelViper: game over and stopping", () => {
     startGame(game);
 
     expect(cancelFrame).toHaveBeenCalled();
+  });
+});
+
+describe("PixelViper: swipe steering", () => {
+  // Starts a game on its own canvas and lets the snake run up first, so a turn to the left or right is allowed
+  function startMovingUp(modifiers: GameOptions["modifiers"] = []): HTMLCanvasElement {
+    const options = startGame(game, { modifiers });
+    press("ArrowUp");
+    runFrame(100);
+    runFrame(200);
+    return options.canvas;
+  }
+
+  it("turns the snake with a swipe", () => {
+    const canvas = startMovingUp();
+
+    touch(canvas, "pointerdown", 100, 100);
+    touch(canvas, "pointermove", 40, 105); // 60 to the left
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("left");
+  });
+
+  it("does not turn the snake on a tap or a small move", () => {
+    const canvas = startMovingUp();
+
+    touch(canvas, "pointerdown", 100, 100);
+    touch(canvas, "pointermove", 110, 95);
+    touch(canvas, "pointerup", 110, 95);
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("up");
+  });
+
+  it("ignores a move of a finger that is not down", () => {
+    const canvas = startMovingUp();
+
+    touch(canvas, "pointermove", 300, 100); // no pointerdown before
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("up");
+  });
+
+  it("swaps left and right for a swipe with the mirror modifier", () => {
+    const canvas = startMovingUp(["mirror"]);
+
+    touch(canvas, "pointerdown", 100, 100);
+    touch(canvas, "pointermove", 40, 100); // a swipe to the left means right
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("right");
+  });
+
+  it("lets one long move turn the snake twice, because the start moves along", () => {
+    const canvas = startMovingUp();
+
+    touch(canvas, "pointerdown", 100, 100);
+    touch(canvas, "pointermove", 160, 100); // right, the start is now (160, 100)
+    touch(canvas, "pointermove", 160, 130); // 30 down from the new start (from the old one it would be mostly "right")
+    runFrame(300);
+    runFrame(400);
+    runFrame(500);
+
+    expect(lastState().direction).toBe("down");
+  });
+
+  it.each(["pointerup", "pointercancel", "pointerleave"] as const)("forgets the finger after %s", (ending) => {
+    const canvas = startMovingUp();
+    touch(canvas, "pointerdown", 100, 100);
+    touch(canvas, ending, 100, 100);
+
+    touch(canvas, "pointermove", 20, 100); // a far move, but the finger is gone
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("up");
+  });
+
+  // A new game starts moving right, so a swipe down would turn it, if it were heard
+  it("does not listen to the old canvas after stop", () => {
+    const oldCanvas = startMovingUp();
+    game.stop();
+    startGame(game);
+
+    touch(oldCanvas, "pointerdown", 100, 100);
+    touch(oldCanvas, "pointermove", 100, 180);
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("right");
+  });
+
+  it("forgets a finger that was down when the game stopped", () => {
+    const options = startGame(game);
+    touch(options.canvas, "pointerdown", 100, 100);
+    game.stop();
+    startGame(game, { canvas: options.canvas }); // the same canvas again
+
+    touch(options.canvas, "pointermove", 100, 180); // no new pointerdown
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("right");
   });
 });
