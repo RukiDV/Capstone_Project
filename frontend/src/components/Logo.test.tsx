@@ -26,4 +26,13 @@ describe("Logo", () => {
     expect(container.querySelector(".logo-pixel")?.getAttribute("aria-hidden")).toBe("true");
     expect(container.querySelector(".logo-vault")?.getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("is the normal size by default and smaller when compact", () => {
+    const { container, rerender } = render(<Logo />);
+    expect(container.querySelector(".logo--compact")).toBeNull();
+
+    rerender(<Logo compact />);
+
+    expect(container.querySelector(".logo--compact")).not.toBeNull();
+  });
 });

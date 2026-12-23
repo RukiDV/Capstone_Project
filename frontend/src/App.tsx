@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import { AuthBar } from "./components/AuthBar";
 import { CrtEffect } from "./components/CrtEffect";
 import { InsertCoinGate } from "./components/InsertCoinGate";
@@ -12,6 +12,9 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 
 // The frame that stays on every page (title, login). Below it, the address decides the page.
 function App() {
+  // On the game pages the logo is small, so the board fits the window without scrolling
+  const isGamePage = useLocation().pathname.startsWith("/play");
+
   return (
     <main>
       {/* The small bar on top: login on the left, the scanline switch on the right. The title below stays the main thing. */}
@@ -22,7 +25,7 @@ function App() {
           <CrtEffect />
         </div>
       </header>
-      <Logo />
+      <Logo compact={isGamePage} />
       <Routes>
         {/* The coin screen shows only here: a direct link to a game or a board works at once */}
         <Route

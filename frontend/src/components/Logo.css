@@ -25,3 +25,10 @@
 .logo-vault {
   color: var(--pv-text);
 }
+
+/* On the game pages the sign is smaller, so the board has more room (it has to fit the window) */
+.logo--compact {
+  margin: 8px 0 12px;
+  font-size: 28px;
+  text-shadow: 3px 3px 0 rgb(0 0 0 / 70%);
+}
