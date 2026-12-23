@@ -28,7 +28,8 @@ export class PixelViper implements Game {
   private mirror = false;                   // true when left and right are swapped (modifier "mirror")
 
   private canvas: HTMLCanvasElement | null = null; // the canvas the swipe listeners sit on
-  private swipeStart: { x: number; y: number } | null = null; // where the finger is now "from", null when no finger is down
+  // The finger that steers (its id) and the point its movement is measured from, null when no finger is down
+  private swipeStart: { pointerId: number; x: number; y: number } | null = null;
 
   // Keys, swipes and the on-screen buttons all steer here, so the mirror modifier works for all of them
   steer(wanted: Direction): void {
@@ -55,14 +56,19 @@ export class PixelViper implements Game {
     this.steer(direction);
   };
 
+  // The first finger on the board steers. A second finger that touches down meanwhile is ignored,
+  // otherwise it would take over the start point and the first finger would cause a wrong turn.
   private handlePointerDown = (event: PointerEvent): void => {
-    this.swipeStart = { x: event.clientX, y: event.clientY };
+    if (this.swipeStart !== null) {
+      return;
+    }
+    this.swipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   };
 
   // The snake turns as soon as the finger has moved far enough, it does not wait for the finger to lift.
   // Then the finger's new start is the point where it is now, so one long wiggle can turn the snake several times.
   private handlePointerMove = (event: PointerEvent): void => {
-    if (this.swipeStart === null) {
+    if (this.swipeStart === null || event.pointerId !== this.swipeStart.pointerId) {
       return;
     }
     const direction = swipeToDirection(event.clientX - this.swipeStart.x, event.clientY - this.swipeStart.y);
@@ -70,11 +76,14 @@ export class PixelViper implements Game {
       return;
     }
     this.steer(direction);
-    this.swipeStart = { x: event.clientX, y: event.clientY };
+    this.swipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   };
 
-  private handlePointerEnd = (): void => {
-    this.swipeStart = null;
+  // Only the finger that steers can end the swipe, lifting the other one changes nothing
+  private handlePointerEnd = (event: PointerEvent): void => {
+    if (this.swipeStart?.pointerId === event.pointerId) {
+      this.swipeStart = null;
+    }
   };
 
   start(options: GameOptions): void {

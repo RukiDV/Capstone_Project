@@ -47,8 +47,11 @@ function createCanvas(): HTMLCanvasElement {
 }
 
 // A finger on the canvas. jsdom has no PointerEvent, but a MouseEvent with this type name reaches the same listeners.
-function touch(canvas: HTMLCanvasElement, type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "pointerleave", x: number, y: number): void {
-  canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y }));
+// Every finger has an id (pointerId), the first finger here is 1.
+function touch(canvas: HTMLCanvasElement, type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "pointerleave", x: number, y: number, pointerId = 1): void {
+  const event = new MouseEvent(type, { clientX: x, clientY: y });
+  Object.defineProperty(event, "pointerId", { value: pointerId });
+  canvas.dispatchEvent(event);
 }
 
 function startGame(game: PixelViper, overrides: Partial<GameOptions> = {}): GameOptions {
@@ -348,6 +351,43 @@ describe("PixelViper: swipe steering", () => {
     runFrame(500);
 
     expect(lastState().direction).toBe("down");
+  });
+
+  it("ignores a second finger: it neither takes over the start point nor steers", () => {
+    const canvas = startMovingUp();
+
+    touch(canvas, "pointerdown", 100, 100, 1);
+    touch(canvas, "pointerdown", 300, 300, 2); // a second finger lands somewhere else
+    touch(canvas, "pointermove", 305, 300, 2); // and wiggles a little
+    touch(canvas, "pointermove", 40, 105, 1); // the first finger swipes 60 to the left, measured from its own start
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("left");
+  });
+
+  it("does not let the second finger steer", () => {
+    const canvas = startMovingUp();
+    touch(canvas, "pointerdown", 100, 100, 1);
+
+    touch(canvas, "pointermove", 10, 100, 2); // a far move, but of the wrong finger
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("up");
+  });
+
+  it("keeps the swipe of the first finger when the second one is lifted", () => {
+    const canvas = startMovingUp();
+    touch(canvas, "pointerdown", 100, 100, 1);
+    touch(canvas, "pointerdown", 300, 300, 2);
+
+    touch(canvas, "pointerup", 300, 300, 2);
+    touch(canvas, "pointermove", 40, 100, 1);
+    runFrame(300);
+    runFrame(400);
+
+    expect(lastState().direction).toBe("left");
   });
 
   it.each(["pointerup", "pointercancel", "pointerleave"] as const)("forgets the finger after %s", (ending) => {
