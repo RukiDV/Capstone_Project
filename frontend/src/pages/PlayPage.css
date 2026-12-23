@@ -1,25 +1,64 @@
 /* The play page. The colours come from styles/tokens.css. */
 
-/* Scoreboard and board in one box as wide as the canvas, centered.
-   With width: fit-content the scoreboard strip is exactly as wide as the board. */
-.play-board {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
+/* The layout of the page: three parts in a grid (the scoreboard, the board and the controls).
+   The board is a square. Its size is the smallest of three limits, so it always fits the window:
+   - 1000px, the size of the drawing
+   - the height of the window minus the room the rest of the page needs above the board (--chrome)
+   - the width that is left (set in the wide layout below; on a narrow screen it is the full width)
+   100svh is the height of the window. */
+.play-layout {
+  --chrome: 210px;
+  --board-size: min(1000px, max(240px, calc(100svh - var(--chrome))), 100%);
+  display: grid;
+  grid-template-areas:
+    "score"
+    "board"
+    "controls";
+  justify-items: center;
+  gap: 12px;
+  padding: 0 16px 16px;
 }
 
-/* The strip above the board: mode on the left, score on the right */
+/* A wide window in landscape (laptop, monitor): the board on the left, score and buttons next to it */
+@media (min-width: 800px) and (orientation: landscape) {
+  .play-layout {
+    /* 380px is left for the side panel (300px), the padding and the gap.
+       The page itself is never wider than 1280px (see #root in index.css), so on a big monitor that is the limit. */
+    --board-size: min(1000px, max(240px, calc(100svh - var(--chrome))), calc(min(100vw, 1280px) - 380px));
+    grid-template-columns: auto minmax(220px, 300px);
+    grid-template-areas:
+      "board score"
+      "board controls";
+    grid-template-rows: auto 1fr; /* the controls take the rest of the height */
+    justify-content: center;
+    align-items: start;
+    column-gap: 24px;
+  }
+}
+
 .scoreboard {
+  grid-area: score;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--board-size);
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap; /* on a narrow screen the score goes below the mode */
   gap: 8px 16px;
-  margin-bottom: 12px;
   padding: 10px 16px;
   border: 4px solid var(--pv-border);
   background: var(--pv-surface);
   text-align: left;
+}
+
+/* In the side panel the strip is a column: mode, date, score */
+@media (min-width: 800px) and (orientation: landscape) {
+  .scoreboard {
+    max-width: none;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 /* Which mode is active, always visible */
@@ -48,29 +87,32 @@
    so this box has to be the reference point for position: absolute.
    The thick frame is the edge of the screen of the machine. */
 .game-area {
+  grid-area: board;
   position: relative;
+  box-sizing: border-box; /* the frame is part of the size */
+  width: var(--board-size);
   border: 4px solid var(--pv-primary);
   background: var(--pv-bg);
 }
 
 /* A canvas is an inline element by default and leaves a small gap below it.
-   As a block it has exactly its own size, so the overlay covers it completely. */
+   As a block it has exactly its own size, so the overlay covers it completely.
+   The drawing is 1000x1000 pixels, CSS only scales it: width 100% and the height follows (it stays square). */
 .game-area canvas {
   display: block;
+  width: 100%;
+  height: auto;
 }
 
-/* Keeps its height when the text is empty (game over), so the page does not jump */
-.status {
-  min-height: 1.5em;
-  margin: 12px 0;
-  color: var(--pv-muted);
+.play-controls {
+  grid-area: controls;
 }
 
 .play-buttons {
   display: flex;
   justify-content: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 /* The buttons look like the buttons of the lobby: thick, uppercase, pixel font */

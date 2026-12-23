@@ -96,8 +96,9 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
   return (
     <section>
       <BackToLobbyLink />
-      {/* One box for the scoreboard and the board, so the strip is exactly as wide as the board */}
-      <div className="play-board">
+      {/* Three parts in a grid (see PlayPage.css): the scoreboard, the board and the controls.
+          On a narrow screen they are stacked, on a wide screen the board sits left and the other two on the right. */}
+      <div className="play-layout">
         <div className="scoreboard">
           <div>
             <p className="mode-label">{MODE_LABELS[mode]}</p>
@@ -109,18 +110,16 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
           <canvas ref={canvasRef} width={1000} height={1000} />
           {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
         </div>
-      </div>
-      <p className="status">
-        {status === "idle" && "Press start"}
-        {status === "running" && "Running..."}
-      </p>
-      <div className="play-buttons">
-        <button className="play-button play-button--start" onClick={handleStart} disabled={status === "running"}>
-          Start
-        </button>
-        <button className="play-button play-button--stop" onClick={handleStop} disabled={status !== "running"}>
-          Stop
-        </button>
+        <div className="play-controls">
+          <div className="play-buttons">
+            <button className="play-button play-button--start" onClick={handleStart} disabled={status === "running"}>
+              Start
+            </button>
+            <button className="play-button play-button--stop" onClick={handleStop} disabled={status !== "running"}>
+              Stop
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

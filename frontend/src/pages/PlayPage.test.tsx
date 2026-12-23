@@ -53,11 +53,10 @@ function lastOptions(): GameOptions {
 }
 
 describe("PlayPage", () => {
-  it("shows a score of 0 and the start prompt", () => {
+  it("shows a score of 0 and only the start button enabled", () => {
     render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
 
     expect(screen.getByText("Score 000000")).not.toBeNull();
-    expect(screen.getByText("Press start")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -103,7 +102,6 @@ describe("PlayPage", () => {
     expect(options.canvas).toBeInstanceOf(HTMLCanvasElement);
     expect(options.seed).toBe(1000);
     expect(options.modifiers).toEqual([]);
-    expect(screen.getByText("Running...")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -188,7 +186,8 @@ describe("PlayPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
 
     expect(stopMock).toHaveBeenCalled();
-    expect(screen.getByText("Press start")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("stops the game when the page is left", () => {
