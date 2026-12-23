@@ -37,6 +37,9 @@ export class DemoGame implements Game {
     this.options = null;
   }
 
+  // The demo is played by clicking, it has nothing to steer
+  steer(): void {}
+
   // The time is up: stop everything, then report the final score.
   private finish(): void {
     const options = this.options;

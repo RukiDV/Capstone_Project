@@ -92,6 +92,17 @@ describe("App routes", () => {
   });
 });
 
+describe("App logo size", () => {
+  it.each([["/", false], ["/leaderboards", false], ["/play/free", true], ["/play/daily", true]])(
+    "at %s the logo is compact: %s",
+    (address, compact) => {
+      renderAt(address);
+
+      expect(document.querySelector(".logo--compact") !== null).toBe(compact);
+    },
+  );
+});
+
 describe("App top bar", () => {
   it.each(["/", "/play/free", "/leaderboards"])("has the sound and the scanline switch at %s", async (address) => {
     renderAt(address);
@@ -159,13 +170,12 @@ describe("App navigation", () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(screen.getByText("Running...")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("link", { name: "switch" }));
 
-    expect(await screen.findByText("Press start")).not.toBeNull();
-    expect(screen.getByText("Daily challenge")).not.toBeNull();
-    expect(screen.queryByText("Running...")).toBeNull();
+    expect(await screen.findByText("Daily challenge")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("goes from the lobby to the daily challenge", async () => {

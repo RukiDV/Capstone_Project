@@ -2,8 +2,10 @@
 // No browser code here (no window, document or canvas), so it can be tested
 // and reused later in a mobile app.
 
-// The four directions the snake can move in
-export type Direction = "up" | "down" | "right" | "left";
+import type { Direction } from "../../engine/game";
+
+// The four directions the snake can move in (defined in the engine, because every game is steered with them)
+export type { Direction };
 
 // One square of the grid. x goes to the right, y goes down, (0, 0) is the top left.
 export interface Cell {x: number; y: number}

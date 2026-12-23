@@ -9,6 +9,9 @@ import type { Modifier } from "./modifiers";
  */
 
 
+// The four directions a player can steer in (arrow keys, a swipe or the on-screen buttons)
+export type Direction = "up" | "down" | "right" | "left";
+
 export interface GameOptions {
   canvas: HTMLCanvasElement;                // the <canvas> the game draws on
   seed: number;                             // same seed = same run (makes the daily challenge fair)
@@ -20,4 +23,5 @@ export interface GameOptions {
 export interface Game {
   start(options: GameOptions): void;
   stop(): void;
+  steer(direction: Direction): void;        // a steering input from outside the game, e.g. the on-screen buttons
 }

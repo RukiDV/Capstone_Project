@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { submitScore } from "../api/scores";
 import type { ScoreMode, ScoreRequest } from "../api/scores";
 import { playNewBestSound } from "../audio/sounds";
+import { formatScore } from "../formatScore";
 import { createRunSeed } from "../engine/runSeed";
 import { savePendingScore } from "../pendingScore";
 import { isNewPersonalBest } from "../resultMessages";
 import type { ReadyChallenge } from "../hooks/useTodayChallenge";
 import { PixelViper } from "../games/pixelViper/pixelViper";
 import { BackToLobbyLink } from "../components/BackToLobbyLink";
+import { DPad } from "../components/DPad";
 import { GameOverScreen } from "../components/GameOverScreen";
 import type { SaveState } from "../components/GameOverScreen";
 import "./PlayPage.css";
@@ -95,19 +97,33 @@ export function PlayPage(props: Readonly<PlayPageProps>) {
   return (
     <section>
       <BackToLobbyLink />
-      <p className="mode-label">{MODE_LABELS[mode]}</p>
-      {challenge && <p className="mode-date">{challenge.date}</p>}
-      <p>Score: {score}</p>
-      <p className="status">
-        {status === "idle" && "Press start"}
-        {status === "running" && "Running..."}
-      </p>
-      <div className="game-area">
-        <canvas ref={canvasRef} width={1000} height={1000} />
-        {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
+      {/* Three parts in a grid (see PlayPage.css): the scoreboard, the board and the controls.
+          On a narrow screen they are stacked, on a wide screen the board sits left and the other two on the right. */}
+      <div className="play-layout">
+        <div className="scoreboard">
+          <div>
+            <p className="mode-label">{MODE_LABELS[mode]}</p>
+            {challenge && <p className="mode-date">{challenge.date}</p>}
+          </div>
+          <p className="scoreboard-score">{`Score ${formatScore(score)}`}</p>
+        </div>
+        <div className="game-area">
+          <canvas ref={canvasRef} width={1000} height={1000} />
+          {status === "over" && <GameOverScreen score={score} mode={mode} saveState={saveState} onRetry={handleStart} onRetrySave={handleRetrySave} />}
+        </div>
+        <div className="play-controls">
+          <div className="play-buttons">
+            <button className="play-button play-button--start" onClick={handleStart} disabled={status === "running"}>
+              Start
+            </button>
+            <button className="play-button play-button--stop" onClick={handleStop} disabled={status !== "running"}>
+              Stop
+            </button>
+          </div>
+          {/* Only visible on touch screens (see DPad.css) */}
+          <DPad onSteer={(direction) => game.steer(direction)} />
+        </div>
       </div>
-      <button onClick={handleStart} disabled={status === "running"}>Start</button>
-      <button onClick={handleStop} disabled={status !== "running"}>Stop</button>
     </section>
   );
 }

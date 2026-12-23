@@ -9,11 +9,12 @@ import { PlayPage } from "./PlayPage";
 
 // The real game needs a canvas and a game loop. Here it is replaced by a fake
 // that only remembers how it was started, so the test can play the part of the game.
-const { startMock, stopMock } = vi.hoisted(() => ({ startMock: vi.fn(), stopMock: vi.fn() }));
+const { startMock, stopMock, steerMock } = vi.hoisted(() => ({ startMock: vi.fn(), stopMock: vi.fn(), steerMock: vi.fn() }));
 vi.mock("../games/pixelViper/pixelViper", () => ({
   PixelViper: class {
     start = startMock;
     stop = stopMock;
+    steer = steerMock;
   },
 }));
 
@@ -39,6 +40,7 @@ afterEach(() => {
   cleanup();
   startMock.mockClear();
   stopMock.mockClear();
+  steerMock.mockClear();
   seedMock.mockReset();
   submitMock.mockReset();
   newBestMock.mockReset();
@@ -53,13 +55,30 @@ function lastOptions(): GameOptions {
 }
 
 describe("PlayPage", () => {
-  it("shows a score of 0 and the start prompt", () => {
+  it("shows a score of 0 and only the start button enabled", () => {
     render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
 
-    expect(screen.getByText("Score: 0")).not.toBeNull();
-    expect(screen.getByText("Press start")).not.toBeNull();
+    expect(screen.getByText("Score 000000")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the mode, the date and the score together in the scoreboard strip above the board", () => {
+    render(<MemoryRouter><PlayPage mode="daily" challenge={dailyChallenge} /></MemoryRouter>);
+
+    const strip = document.querySelector(".scoreboard");
+    expect(strip?.querySelector(".mode-label")?.textContent).toBe("Daily challenge");
+    expect(strip?.querySelector(".mode-date")?.textContent).toBe("2026-12-17");
+    expect(strip?.querySelector(".scoreboard-score")?.textContent).toBe("Score 000000");
+    // the strip comes before the board, and both are in the same box
+    expect(strip?.nextElementSibling?.className).toBe("game-area");
+  });
+
+  it("has a Start and a Stop button with their own look", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
+
+    expect(screen.getByRole("button", { name: "Start" }).className).toContain("play-button--start");
+    expect(screen.getByRole("button", { name: "Stop" }).className).toContain("play-button--stop");
   });
 
   it("shows the free play label and no date", () => {
@@ -85,7 +104,6 @@ describe("PlayPage", () => {
     expect(options.canvas).toBeInstanceOf(HTMLCanvasElement);
     expect(options.seed).toBe(1000);
     expect(options.modifiers).toEqual([]);
-    expect(screen.getByText("Running...")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -138,7 +156,7 @@ describe("PlayPage", () => {
 
     act(() => lastOptions().onScore(30));
 
-    expect(screen.getByText("Score: 30")).not.toBeNull();
+    expect(screen.getByText("Score 000030")).not.toBeNull();
   });
 
   it("shows the game over screen with the final score", () => {
@@ -148,7 +166,7 @@ describe("PlayPage", () => {
     act(() => lastOptions().onGameOver(50));
 
     expect(screen.getByRole("dialog", { name: "Game over" })).not.toBeNull();
-    expect(screen.getByText("Score: 50")).not.toBeNull();
+    expect(screen.getByText("Score 000050")).not.toBeNull();
   });
 
   it("starts a new run from 0 when the player plays again", () => {
@@ -160,7 +178,7 @@ describe("PlayPage", () => {
 
     expect(startMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("Score: 0")).not.toBeNull();
+    expect(screen.getByText("Score 000000")).not.toBeNull();
   });
 
   it("stops the game with the stop button", () => {
@@ -170,7 +188,18 @@ describe("PlayPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
 
     expect(stopMock).toHaveBeenCalled();
-    expect(screen.getByText("Press start")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("passes the on-screen steering buttons on to the game", () => {
+    render(<MemoryRouter><PlayPage mode="free" /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Down" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Left" }));
+
+    expect(steerMock.mock.calls).toEqual([["down"], ["left"]]);
   });
 
   it("stops the game when the page is left", () => {

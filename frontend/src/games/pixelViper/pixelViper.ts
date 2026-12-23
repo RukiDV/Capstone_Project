@@ -4,6 +4,7 @@ import { createRandom } from "../../engine/random";
 import type { Direction, SnakeState } from "./snakeCore";
 import { STEP_MS, createSnakeGame, update, turn } from "./snakeCore";
 import { renderSnake, EFFECT_MS } from "./snakeRenderer";
+import { swipeToDirection } from "./swipe";
 import type { ScoreEffect } from "./snakeRenderer";
 import { initAudio, playEatSound, playGameOverSound, playStartSound } from "../../audio/sounds";
 
@@ -26,20 +27,63 @@ export class PixelViper implements Game {
   private effects: ScoreEffect[] = [];      // running score effects (rings where the snake ate)
   private mirror = false;                   // true when left and right are swapped (modifier "mirror")
 
-  private handleKey = (event: KeyboardEvent): void => {
+  private canvas: HTMLCanvasElement | null = null; // the canvas the swipe listeners sit on
+  // The finger that steers (its id) and the point its movement is measured from, null when no finger is down
+  private swipeStart: { pointerId: number; x: number; y: number } | null = null;
+
+  // Keys, swipes and the on-screen buttons all steer here, so the mirror modifier works for all of them
+  steer(wanted: Direction): void {
     if (this.state === null) {
       return;
     }
-    let direction = KEY_TO_DIRECTION[event.key];
-    if (direction === undefined) {
-      return;
-    }
-    event.preventDefault();
+    let direction = wanted;
     if (this.mirror) {
       if (direction === "left") direction = "right";
       else if (direction === "right") direction = "left";
     }
     this.state = turn(this.state, direction);
+  }
+
+  private handleKey = (event: KeyboardEvent): void => {
+    if (this.state === null) {
+      return;
+    }
+    const direction = KEY_TO_DIRECTION[event.key];
+    if (direction === undefined) {
+      return;
+    }
+    event.preventDefault();
+    this.steer(direction);
+  };
+
+  // The first finger on the board steers. A second finger that touches down meanwhile is ignored,
+  // otherwise it would take over the start point and the first finger would cause a wrong turn.
+  private handlePointerDown = (event: PointerEvent): void => {
+    if (this.swipeStart !== null) {
+      return;
+    }
+    this.swipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+
+  // The snake turns as soon as the finger has moved far enough, it does not wait for the finger to lift.
+  // Then the finger's new start is the point where it is now, so one long wiggle can turn the snake several times.
+  private handlePointerMove = (event: PointerEvent): void => {
+    if (this.swipeStart === null || event.pointerId !== this.swipeStart.pointerId) {
+      return;
+    }
+    const direction = swipeToDirection(event.clientX - this.swipeStart.x, event.clientY - this.swipeStart.y);
+    if (direction === null) {
+      return;
+    }
+    this.steer(direction);
+    this.swipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+
+  // Only the finger that steers can end the swipe, lifting the other one changes nothing
+  private handlePointerEnd = (event: PointerEvent): void => {
+    if (this.swipeStart?.pointerId === event.pointerId) {
+      this.swipeStart = null;
+    }
   };
 
   start(options: GameOptions): void {
@@ -58,7 +102,13 @@ export class PixelViper implements Game {
     this.effects = [];
     this.mirror = settings.mirrorControls;
     window.addEventListener("keydown", this.handleKey);
-    
+    this.canvas = options.canvas;
+    this.canvas.addEventListener("pointerdown", this.handlePointerDown);
+    this.canvas.addEventListener("pointermove", this.handlePointerMove);
+    this.canvas.addEventListener("pointerup", this.handlePointerEnd);
+    this.canvas.addEventListener("pointercancel", this.handlePointerEnd);
+    this.canvas.addEventListener("pointerleave", this.handlePointerEnd);
+
     const loop = (time: number): void => {
       if (this.state === null) {
         return;
@@ -102,6 +152,15 @@ export class PixelViper implements Game {
       this.frameId = null;
     }
     window.removeEventListener("keydown", this.handleKey);
+    if (this.canvas !== null) {
+      this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
+      this.canvas.removeEventListener("pointermove", this.handlePointerMove);
+      this.canvas.removeEventListener("pointerup", this.handlePointerEnd);
+      this.canvas.removeEventListener("pointercancel", this.handlePointerEnd);
+      this.canvas.removeEventListener("pointerleave", this.handlePointerEnd);
+      this.canvas = null;
+    }
+    this.swipeStart = null;
     this.state = null;
   }
 }
