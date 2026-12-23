@@ -30,8 +30,8 @@ export class PixelViper implements Game {
   private canvas: HTMLCanvasElement | null = null; // the canvas the swipe listeners sit on
   private swipeStart: { x: number; y: number } | null = null; // where the finger is now "from", null when no finger is down
 
-  // Keys and swipes both steer here, so the mirror modifier works for both
-  private steer(wanted: Direction): void {
+  // Keys, swipes and the on-screen buttons all steer here, so the mirror modifier works for all of them
+  steer(wanted: Direction): void {
     if (this.state === null) {
       return;
     }
